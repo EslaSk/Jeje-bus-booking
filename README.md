@@ -82,6 +82,39 @@ How it is built, so Paystack can replace the mock later:
 
 `SUPABASE_SERVICE_ROLE_KEY` must be set in `.env.local` for payments to work.
 
+## Operator console
+
+Sign in at `/operator/login` (there is also a link in the footer). With the seed
+data, use `operator@jeje.test` / `jeje-demo-operator`.
+
+- **Dashboard**: today's revenue, seats sold, departures, and live holds, plus
+  today's trips with sold and held seats.
+- **Trips**: one day at a time. Add, edit, or delete trips. Each trip page shows
+  the seat map (press a seat to see who booked or is holding it), every paid
+  booking and live hold, and revenue.
+- **Routes** and **Vehicles**: add, edit, and delete. A minibus or Sienna can't be
+  given a toilet, and plates are saved in capitals.
+
+How access is enforced, in three layers:
+
+1. `src/proxy.ts` refreshes the Supabase session and sends signed-out visitors
+   to the login page.
+2. Every operator page and server action calls `requireOperator()`, which checks
+   the signed-in user against the `operators` table. Signing in with a passenger
+   account is refused.
+3. Row-level security has the final say. The console writes to the tables with
+   the operator's own session, not the service key, so a passenger session can't
+   change routes, vehicles, or trips even by calling the API directly. Totals and
+   passenger lists come from `operator_*` database functions that check
+   `is_operator()` first.
+
+The database also refuses deletes that would break history: a route with trips,
+a vehicle on trips, or a trip with bookings. The console explains why and what
+to do instead.
+
+Times are entered and shown in Lagos time and stored in UTC. To show the demo
+login on a public deployment, set `JEJE_SHOW_DEMO_LOGIN=true` at build time.
+
 ## Tests
 
 ```bash

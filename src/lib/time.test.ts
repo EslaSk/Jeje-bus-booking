@@ -7,7 +7,9 @@ import {
   formatTime,
   isDateString,
   lagosDateString,
+  lagosLocalToUtc,
   partOfDay,
+  utcToLagosInputs,
 } from "./time";
 
 describe("Lagos time helpers", () => {
@@ -57,5 +59,23 @@ describe("isPast", () => {
     expect(isPast("2026-12-22T04:59:59Z", now)).toBe(true);
     expect(isPast("2026-12-22T05:00:00Z", now)).toBe(true);
     expect(isPast("2026-12-22T05:00:01Z", now)).toBe(false);
+  });
+});
+
+describe("lagosLocalToUtc", () => {
+  it("treats the form time as Lagos time (UTC+1)", () => {
+    expect(lagosLocalToUtc("2026-12-22", "06:00")).toBe("2026-12-22T05:00:00.000Z");
+    expect(lagosLocalToUtc("2026-12-22", "00:30")).toBe("2026-12-21T23:30:00.000Z");
+  });
+
+  it("rejects bad dates and times", () => {
+    expect(lagosLocalToUtc("2026-02-30", "06:00")).toBeNull();
+    expect(lagosLocalToUtc("2026-12-22", "24:00")).toBeNull();
+    expect(lagosLocalToUtc("2026-12-22", "6:00")).toBeNull();
+  });
+
+  it("round-trips with utcToLagosInputs", () => {
+    expect(utcToLagosInputs("2026-12-21T23:30:00.000Z")).toEqual({ date: "2026-12-22", time: "00:30" });
+    expect(utcToLagosInputs(lagosLocalToUtc("2027-01-01", "18:45")!)).toEqual({ date: "2027-01-01", time: "18:45" });
   });
 });

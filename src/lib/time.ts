@@ -114,3 +114,21 @@ export function partOfDay(instant: string | Date): PartOfDay {
 export function isPast(instant: string | Date, now: Date = new Date()): boolean {
   return new Date(instant).getTime() <= now.getTime();
 }
+
+/**
+ * Lagos wall-clock date and time -> UTC instant (ISO string).
+ * Africa/Lagos is UTC+1 all year (no daylight saving), so the offset is fixed.
+ */
+export const LAGOS_UTC_OFFSET = "+01:00";
+
+export function lagosLocalToUtc(date: string, time: string): string | null {
+  if (!isDateString(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  const instant = new Date(`${date}T${time}:00${LAGOS_UTC_OFFSET}`);
+  return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
+}
+
+/** UTC instant -> the Lagos date ("2026-12-22") and time ("06:00") shown in edit forms. */
+export function utcToLagosInputs(instant: string | Date): { date: string; time: string } {
+  const at = typeof instant === "string" ? new Date(instant) : instant;
+  return { date: lagosDateString(at), time: formatTime(at) };
+}

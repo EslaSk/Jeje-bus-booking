@@ -29,6 +29,11 @@ type Props = {
   formattedPrice: string;
   vehicleName: string;
   onSeatPress: (seatNumber: string) => void;
+  /**
+   * Operator view: every seat can be pressed to look it up, so held and taken
+   * seats are not marked disabled, and the pressed seat is announced.
+   */
+  inspect?: { pressedSeat: string | null };
 };
 
 /**
@@ -37,7 +42,7 @@ type Props = {
  * keys move between seats (skipping the aisle), Home/End jump to the first and
  * last seat, Enter or Space selects.
  */
-export function SeatMap({ layout, hasToilet, occupied, selected, formattedPrice, vehicleName, onSeatPress }: Props) {
+export function SeatMap({ layout, hasToilet, occupied, selected, formattedPrice, vehicleName, onSeatPress, inspect }: Props) {
   const geometry = useMemo(() => busGeometry(layout), [layout]);
   const seats = useMemo(() => listSeats(layout), [layout]);
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -77,7 +82,7 @@ export function SeatMap({ layout, hasToilet, occupied, selected, formattedPrice,
       <BusShell layout={layout} geometry={geometry} hasToilet={hasToilet} />
 
       <p id={instructionsId} className="sr-only">
-        Use the arrow keys to move between seats and Enter or Space to select or deselect a seat. The front of the{" "}
+        Use the arrow keys to move between seats and Enter or Space to {inspect ? "see who booked a seat" : "select or deselect a seat"}. The front of the{" "}
         {vehicleName.toLowerCase()} is at the top.
       </p>
       <div role="group" aria-label={`Seats on this ${vehicleName.toLowerCase()}`} aria-describedby={instructionsId}>
@@ -95,8 +100,8 @@ export function SeatMap({ layout, hasToilet, occupied, selected, formattedPrice,
               data-seat={seat.seatNumber}
               data-state={state}
               tabIndex={seat.seatNumber === activeSeat ? 0 : -1}
-              aria-pressed={state === "selected"}
-              aria-disabled={unavailable || undefined}
+              aria-pressed={inspect ? inspect.pressedSeat === seat.seatNumber : state === "selected"}
+              aria-disabled={(unavailable && !inspect) || undefined}
               aria-label={seatLabel(seat.seatNumber, state, formattedPrice)}
               onClick={() => {
                 setFocusSeat(seat.seatNumber);
@@ -104,7 +109,9 @@ export function SeatMap({ layout, hasToilet, occupied, selected, formattedPrice,
               }}
               onFocus={() => setFocusSeat(seat.seatNumber)}
               onKeyDown={(e) => onKeyDown(e, seat.seatNumber)}
-              className={`seat-button absolute rounded-xl ${state === "taken" ? "seat-taken-hatch" : ""}`}
+              className={`seat-button absolute rounded-xl ${state === "taken" ? "seat-taken-hatch" : ""} ${
+                inspect?.pressedSeat === seat.seatNumber ? "ring-2 ring-accent ring-offset-2 ring-offset-ink-900" : ""
+              }`}
               style={toPercentBox(geometry.seatRect(seat.rowIndex, seat.col), geometry)}
             >
               <svg viewBox="0 0 52 58" className="size-full" aria-hidden="true">
