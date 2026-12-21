@@ -1,0 +1,87 @@
+import { cache } from "react";
+import { createPublicClient } from "./supabase/public";
+import {
+  toTripListing,
+  type RouteSummary,
+  type TripDay,
+  type TripListing,
+  type TripListingRow,
+  type VehicleTypeSummary,
+} from "./types";
+
+/** Server-side reads for search and trip pages. Each call is a fresh read (no caching): seat counts change constantly. */
+
+class DataError extends Error {
+  constructor(what: string, cause: { message: string }) {
+    super(`Could not load ${what}: ${cause.message}`);
+    this.name = "DataError";
+  }
+}
+
+export const getRoutes = cache(async (): Promise<RouteSummary[]> => {
+  const { data, error } = await createPublicClient()
+    .from("routes")
+    .select("id, origin, origin_terminal, destination, destination_terminal, distance_km")
+    .order("origin")
+    .order("destination");
+  if (error) throw new DataError("routes", error);
+  return data.map((r) => ({
+    id: r.id,
+    origin: r.origin,
+    originTerminal: r.origin_terminal,
+    destination: r.destination,
+    destinationTerminal: r.destination_terminal,
+    distanceKm: r.distance_km,
+  }));
+});
+
+export const getVehicleTypes = cache(async (): Promise<VehicleTypeSummary[]> => {
+  const { data, error } = await createPublicClient()
+    .from("vehicle_types")
+    .select("slug, name, seat_count, description, amenities")
+    .order("seat_count");
+  if (error) throw new DataError("vehicle types", error);
+  return data.map((v) => ({
+    slug: v.slug,
+    name: v.name,
+    seatCount: v.seat_count,
+    description: v.description,
+    amenities: v.amenities ?? [],
+  }));
+});
+
+export async function searchTrips(from: string, to: string, date: string): Promise<TripListing[]> {
+  const { data, error } = await createPublicClient().rpc("search_trips", {
+    p_origin: from,
+    p_destination: to,
+    p_date: date,
+  });
+  if (error) throw new DataError("trips", error);
+  return (data as TripListingRow[]).map(toTripListing);
+}
+
+export async function getTripDays(from: string, to: string, start: string, days: number): Promise<TripDay[]> {
+  const { data, error } = await createPublicClient().rpc("search_trip_days", {
+    p_origin: from,
+    p_destination: to,
+    p_start: start,
+    p_days: days,
+  });
+  if (error) throw new DataError("travel dates", error);
+  return (data as { travel_date: string; trip_count: number; min_price_ngn: number | null }[]).map((d) => ({
+    date: d.travel_date,
+    tripCount: d.trip_count,
+    minPriceNgn: d.min_price_ngn,
+  }));
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Returns null for an unknown or malformed trip id. */
+export const getTrip = cache(async (tripId: string): Promise<TripListing | null> => {
+  if (!UUID.test(tripId)) return null;
+  const { data, error } = await createPublicClient().rpc("get_trip", { p_trip_id: tripId });
+  if (error) throw new DataError("this trip", error);
+  const rows = data as TripListingRow[];
+  return rows.length ? toTripListing(rows[0]) : null;
+});

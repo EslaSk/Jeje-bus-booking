@@ -75,16 +75,24 @@ insert into public.vehicle_types (slug, name, seat_count, description, amenities
 );
 
 -- -----------------------------------------------------------------------------
--- Routes (both directions). Distances are approximate road distances.
+-- Routes (both directions). Abuja is the hub; the other routes keep the demo
+-- covering the west (Lagos, Ibadan), north (Kano), east (Enugu) and south
+-- (Port Harcourt). Distances are approximate road distances.
 -- -----------------------------------------------------------------------------
 
 insert into public.routes (origin, origin_terminal, destination, destination_terminal, distance_km) values
-  ('Lagos',         'Ojota Terminal',      'Ibadan',        'Iwo Road Terminal',   128),
-  ('Ibadan',        'Iwo Road Terminal',   'Lagos',         'Ojota Terminal',      128),
-  ('Lagos',         'Ojota Terminal',      'Abuja',         'Utako Terminal',      758),
+  -- Abuja hub
   ('Abuja',         'Utako Terminal',      'Lagos',         'Ojota Terminal',      758),
+  ('Lagos',         'Ojota Terminal',      'Abuja',         'Utako Terminal',      758),
   ('Abuja',         'Utako Terminal',      'Kano',          'Naibawa Terminal',    358),
   ('Kano',          'Naibawa Terminal',    'Abuja',         'Utako Terminal',      358),
+  ('Abuja',         'Utako Terminal',      'Enugu',         'Holy Ghost Terminal', 390),
+  ('Enugu',         'Holy Ghost Terminal', 'Abuja',         'Utako Terminal',      390),
+  ('Abuja',         'Utako Terminal',      'Port Harcourt', 'Mile 1 Terminal',     600),
+  ('Port Harcourt', 'Mile 1 Terminal',     'Abuja',         'Utako Terminal',      600),
+  -- Regional routes
+  ('Lagos',         'Ojota Terminal',      'Ibadan',        'Iwo Road Terminal',   128),
+  ('Ibadan',        'Iwo Road Terminal',   'Lagos',         'Ojota Terminal',      128),
   ('Enugu',         'Holy Ghost Terminal', 'Port Harcourt', 'Mile 1 Terminal',     254),
   ('Port Harcourt', 'Mile 1 Terminal',     'Enugu',         'Holy Ghost Terminal', 254),
   ('Kano',          'Naibawa Terminal',    'Lagos',         'Ojota Terminal',      1003),
@@ -102,27 +110,53 @@ from (values
   ('minibus', 'Hiace 03',  'IBD-472HC', false),
   ('minibus', 'Hiace 04',  'IBD-519HD', false),
   ('minibus', 'Hiace 05',  'ABJ-603HE', false),
-  ('minibus', 'Hiace 06',  'KAN-741HF', false),
+  ('minibus', 'Hiace 06',  'ENU-741HF', false),
   ('minibus', 'Hiace 07',  'ENU-826HG', false),
   ('minibus', 'Hiace 08',  'PHC-935HH', false),
   ('comfort', 'Sienna 01', 'KJA-118SA', false),
   ('comfort', 'Sienna 02', 'IBD-227SB', false),
-  ('comfort', 'Sienna 03', 'KJA-336SC', false),
+  ('comfort', 'Sienna 03', 'ABJ-336SC', false),
   ('comfort', 'Sienna 04', 'ENU-445SD', false),
-  ('coach',   'Coach 01',  'KJA-501CA', true),
+  ('comfort', 'Sienna 05', 'ENU-554SE', false),
+  ('coach',   'Coach 01',  'ABJ-501CA', true),
   ('coach',   'Coach 02',  'ABJ-602CB', true),
-  ('coach',   'Coach 03',  'ABJ-703CC', false),
-  ('coach',   'Coach 04',  'KAN-804CD', true),
-  ('coach',   'Coach 05',  'KJA-905CE', false)
+  ('coach',   'Coach 03',  'KJA-703CC', true),
+  ('coach',   'Coach 04',  'KJA-804CD', true),
+  ('coach',   'Coach 05',  'ABJ-905CE', false),
+  ('coach',   'Coach 06',  'ABJ-116CF', false),
+  ('coach',   'Coach 07',  'KAN-227CG', false),
+  ('coach',   'Coach 08',  'ABJ-338CH', true),
+  ('coach',   'Coach 09',  'PHC-449CJ', true),
+  ('coach',   'Coach 10',  'KAN-551CK', true),
+  ('coach',   'Coach 11',  'KJA-662CL', true)
 ) as v(type_slug, name, plate, has_toilet)
 join public.vehicle_types vt on vt.slug = v.type_slug;
 
 -- -----------------------------------------------------------------------------
 -- Trips: a daily timetable for the next 21 days (Lagos dates and times).
+-- Long routes (Abuja to Lagos, Kano, Port Harcourt; Kano to Lagos) run the
+-- 50-seat coach. Shorter routes run the Hiace and the Sienna.
 -- Each slot has its own vehicle and its own price per seat (whole naira).
 -- -----------------------------------------------------------------------------
 
 with schedule (origin, destination, plate, depart_local, price_ngn) as (values
+  -- Abuja <-> Lagos: long haul, coach (day and night)
+  ('Abuja',         'Lagos',         'ABJ-501CA', time '06:00', 18500),
+  ('Abuja',         'Lagos',         'ABJ-602CB', time '18:00', 19500),
+  ('Lagos',         'Abuja',         'KJA-703CC', time '06:00', 18500),
+  ('Lagos',         'Abuja',         'KJA-804CD', time '18:00', 19500),
+  -- Abuja <-> Kano: coach
+  ('Abuja',         'Kano',          'ABJ-905CE', time '07:00',  8000),
+  ('Abuja',         'Kano',          'ABJ-116CF', time '13:00',  8000),
+  ('Kano',          'Abuja',         'KAN-227CG', time '08:00',  8000),
+  -- Abuja <-> Port Harcourt: coach
+  ('Abuja',         'Port Harcourt', 'ABJ-338CH', time '06:30', 16000),
+  ('Port Harcourt', 'Abuja',         'PHC-449CJ', time '06:30', 16000),
+  -- Abuja <-> Enugu: minibus and comfort
+  ('Abuja',         'Enugu',         'ABJ-603HE', time '07:00',  9000),
+  ('Abuja',         'Enugu',         'ABJ-336SC', time '09:00', 22000),
+  ('Enugu',         'Abuja',         'ENU-741HF', time '08:00',  9000),
+  ('Enugu',         'Abuja',         'ENU-445SD', time '10:00', 22000),
   -- Lagos <-> Ibadan: short hop, minibus and comfort
   ('Lagos',         'Ibadan',        'KJA-214HA', time '07:00',  5000),
   ('Lagos',         'Ibadan',        'KJA-358HB', time '14:00',  5000),
@@ -130,21 +164,13 @@ with schedule (origin, destination, plate, depart_local, price_ngn) as (values
   ('Ibadan',        'Lagos',         'IBD-472HC', time '08:00',  5000),
   ('Ibadan',        'Lagos',         'IBD-519HD', time '16:00',  5000),
   ('Ibadan',        'Lagos',         'IBD-227SB', time '15:00', 12000),
-  -- Lagos <-> Abuja: long haul, coach and comfort
-  ('Lagos',         'Abuja',         'KJA-501CA', time '06:00', 18500),
-  ('Lagos',         'Abuja',         'KJA-336SC', time '07:00', 42000),
-  ('Abuja',         'Lagos',         'ABJ-602CB', time '06:00', 18500),
-  -- Abuja <-> Kano
-  ('Abuja',         'Kano',          'ABJ-603HE', time '07:00',  9500),
-  ('Abuja',         'Kano',          'ABJ-703CC', time '10:00',  8000),
-  ('Kano',          'Abuja',         'KAN-741HF', time '08:00',  9500),
-  -- Enugu <-> Port Harcourt
+  -- Enugu <-> Port Harcourt: minibus and comfort
   ('Enugu',         'Port Harcourt', 'ENU-826HG', time '07:00',  7500),
-  ('Enugu',         'Port Harcourt', 'ENU-445SD', time '10:00', 15000),
+  ('Enugu',         'Port Harcourt', 'ENU-554SE', time '10:00', 15000),
   ('Port Harcourt', 'Enugu',         'PHC-935HH', time '08:00',  7500),
   -- Kano <-> Lagos: the longest run, coach only
-  ('Kano',          'Lagos',         'KAN-804CD', time '05:30', 24000),
-  ('Lagos',         'Kano',          'KJA-905CE', time '05:30', 24000)
+  ('Kano',          'Lagos',         'KAN-551CK', time '05:30', 24000),
+  ('Lagos',         'Kano',          'KJA-662CL', time '05:30', 24000)
 ),
 lagos_today as (
   select (now() at time zone 'Africa/Lagos')::date as d
