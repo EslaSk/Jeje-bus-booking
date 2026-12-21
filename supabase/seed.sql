@@ -214,6 +214,7 @@ begin
     select
       t.id as trip_id,
       t.departure_at,
+      t.price_per_seat_ngn,
       s.row_no,
       array_agg(s.seat_number order by s.col_index) as seats
     from public.trips t
@@ -223,7 +224,7 @@ begin
     -- fill falls from about 60% for tomorrow to 10% three weeks out
     where abs(hashtext(t.id::text || s.seat_number)::bigint) % 100
           < greatest(10, 60 - 3 * floor(extract(epoch from (t.departure_at - now())) / 86400)::integer)
-    group by t.id, t.departure_at, s.row_no
+    group by t.id, t.departure_at, t.price_per_seat_ngn, s.row_no
   loop
     passenger := passenger_names[1 + abs(hashtext(grp.trip_id::text || grp.row_no::text)::bigint) % array_length(passenger_names, 1)];
     booked_at := least(now(), grp.departure_at - interval '1 hour') - (random() * interval '3 days');
@@ -232,7 +233,8 @@ begin
     loop
       begin
         insert into public.bookings (
-          reference_code, trip_id, passenger_name, phone, email, status, paid_at, created_at
+          reference_code, trip_id, passenger_name, phone, email, status, paid_at, created_at,
+          payment_method, payment_provider, payment_reference, amount_paid_ngn
         ) values (
           'JJ-' || pg_temp.random_code(6),
           grp.trip_id,
@@ -241,12 +243,16 @@ begin
           lower(replace(passenger, ' ', '.')) || '@example.com',
           'paid',
           booked_at + interval '4 minutes',
-          booked_at
+          booked_at,
+          case when abs(hashtext(passenger)::bigint) % 3 = 0 then 'bank_transfer' else 'card' end,
+          'mock',
+          'MOCK-' || pg_temp.random_code(10),
+          grp.price_per_seat_ngn * cardinality(grp.seats)
         )
         returning id into new_booking_id;
         exit;
       exception when unique_violation then
-        -- collided on reference_code; try a new one
+        -- collided on reference_code or payment_reference; try new ones
       end;
     end loop;
 

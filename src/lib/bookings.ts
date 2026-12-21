@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { BookingStatus } from "./booking-status";
+import { isReferenceCode } from "./codes";
+import type { PaymentMethod } from "./payments/types";
 import { createPublicClient } from "./supabase/public";
 import { isUuid } from "./trips";
 
@@ -16,6 +18,14 @@ export const HOLD_COOKIE = "jeje_hold";
 /** Long enough to come back to the confirmation after paying; the hold itself still ends after 10 minutes. */
 export const HOLD_COOKIE_MAX_AGE = 60 * 60 * 24;
 
+/**
+ * Paid bookings this device may open again (after paying here, or after a
+ * lookup with reference + email/phone). Value: "JJ-XXXXXX:<booking id>" pairs.
+ */
+export const ACCESS_COOKIE = "jeje_bookings";
+export const ACCESS_COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
+const MAX_REMEMBERED = 10;
+
 export type BookingTicket = { seatNumber: string; ticketNumber: string };
 
 export type Booking = {
@@ -27,6 +37,9 @@ export type Booking = {
   passengerName: string | null;
   phone: string | null;
   email: string | null;
+  paymentMethod: PaymentMethod | null;
+  paymentReference: string | null;
+  amountPaidNgn: number | null;
   trip: {
     id: string;
     departureAt: string;
@@ -52,6 +65,9 @@ type BookingRow = {
   passenger_name: string | null;
   phone: string | null;
   email: string | null;
+  payment_method?: PaymentMethod | null;
+  payment_reference?: string | null;
+  amount_paid_ngn?: number | null;
   trip: {
     id: string;
     departure_at: string;
@@ -78,6 +94,9 @@ export function toBooking(row: BookingRow): Booking {
     passengerName: row.passenger_name,
     phone: row.phone,
     email: row.email,
+    paymentMethod: row.payment_method ?? null,
+    paymentReference: row.payment_reference ?? null,
+    amountPaidNgn: row.amount_paid_ngn ?? null,
     trip: {
       id: row.trip.id,
       departureAt: row.trip.departure_at,
@@ -113,4 +132,43 @@ export const getBooking = cache(async (bookingId: string): Promise<Booking | nul
 export async function getDeviceBooking(): Promise<Booking | null> {
   const id = await readHoldCookie();
   return id ? getBooking(id) : null;
+}
+
+export type AccessEntry = { reference: string; bookingId: string };
+
+export function parseAccessCookie(value: string | undefined): AccessEntry[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((pair) => {
+      const [reference, bookingId] = pair.split(":");
+      return { reference, bookingId };
+    })
+    .filter((e) => e.reference && e.bookingId && isReferenceCode(e.reference) && isUuid(e.bookingId))
+    .slice(0, MAX_REMEMBERED);
+}
+
+/** Newest first, no duplicates, at most 10. */
+export function addAccessEntry(entries: AccessEntry[], entry: AccessEntry): string {
+  return [entry, ...entries.filter((e) => e.bookingId !== entry.bookingId)]
+    .slice(0, MAX_REMEMBERED)
+    .map((e) => `${e.reference}:${e.bookingId}`)
+    .join(",");
+}
+
+export async function readAccessCookie(): Promise<AccessEntry[]> {
+  return parseAccessCookie((await cookies()).get(ACCESS_COOKIE)?.value);
+}
+
+/**
+ * The booking with this reference, if this device may see it: either it is
+ * the device's current hold, or it was paid or looked up here before.
+ */
+export async function getAccessibleBooking(reference: string): Promise<Booking | null> {
+  const fromAccess = (await readAccessCookie()).find((e) => e.reference === reference);
+  const holdId = await readHoldCookie();
+  const id = fromAccess?.bookingId ?? holdId;
+  if (!id) return null;
+  const booking = await getBooking(id);
+  return booking && booking.reference === reference ? booking : null;
 }

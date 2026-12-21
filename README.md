@@ -52,3 +52,42 @@ bookings past `expires_at`. They are also tidied lazily, and every minute by
 The booking id is kept in an httpOnly cookie and never shown. A booking
 reference on its own (`JJ-4KQ9TX`) can't open or change a hold. Booking status
 only moves `held → paid` or `held → expired`, and a trigger enforces this.
+
+## Mock checkout
+
+Payments are simulated. Nothing connects to a real provider and no money moves.
+
+| Test card | Result |
+| --- | --- |
+| `4111 1111 1111 1111` | succeeds |
+| `4000 0000 0000 0002` | declined |
+| any other number | declined: "Card declined. Try a test card." |
+
+Use any future expiry and any 3-digit CVV. Bank transfer shows a demo account
+number derived from the booking reference, so it is the same every time you
+come back to that booking.
+
+How it is built, so Paystack can replace the mock later:
+
+- `src/lib/payments/types.ts` defines one `PaymentGateway` (runs in the browser)
+  and one `PaymentVerifier` (runs on the server). The mock implements both.
+- Card details stay in the browser. The card inputs have no `name` and the form
+  has no action, and the only thing sent to the server is the gateway's result.
+- The server checks the result (provider, booking, amount), then calls the
+  `confirm_payment` database function with the service role key. Only that
+  function can move a booking from `held` to `paid`, and the public anon key
+  cannot call it. If the hold has run out it refuses and releases the seats.
+- Paid bookings can be reopened on any device at `/bookings` with the
+  reference plus the email or phone used to book.
+
+`SUPABASE_SERVICE_ROLE_KEY` must be set in `.env.local` for payments to work.
+
+## Tests
+
+```bash
+npm run test        # unit and component tests (Vitest)
+npm run test:e2e    # Playwright: card payment success and decline, desktop and phone
+```
+
+The end-to-end tests need a seeded database (`npm run db:reset`). They start
+`npm run dev` automatically, or set `PLAYWRIGHT_BASE_URL` to use a running server.

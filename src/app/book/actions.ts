@@ -3,12 +3,24 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { HOLD_COOKIE, HOLD_COOKIE_MAX_AGE, readHoldCookie } from "@/lib/bookings";
-import { generateReferenceCode, generateTicketNumbers } from "@/lib/codes";
+import {
+  ACCESS_COOKIE,
+  ACCESS_COOKIE_MAX_AGE,
+  addAccessEntry,
+  getBooking,
+  HOLD_COOKIE,
+  HOLD_COOKIE_MAX_AGE,
+  readAccessCookie,
+  readHoldCookie,
+} from "@/lib/bookings";
+import { generateReferenceCode, generateTicketNumbers, normalizeReferenceCode } from "@/lib/codes";
 import { parseHoldError, type HoldError } from "@/lib/holds";
-import { validatePassenger, type PassengerErrors, type PassengerInput } from "@/lib/passenger";
+import { isValidEmail, normalizeNigerianPhone, validatePassenger, type PassengerErrors, type PassengerInput } from "@/lib/passenger";
+import { parsePaymentSuccess, verifyPayment } from "@/lib/payments/verify";
+import { calculateTotal } from "@/lib/pricing";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/seats";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createServiceClient } from "@/lib/supabase/service";
 import { isUuid } from "@/lib/trips";
 
 const SEAT = /^[1-9][0-9]?[A-Z]$/;
@@ -108,4 +120,117 @@ export async function releaseHold(formData: FormData): Promise<void> {
   }
   (await cookies()).delete(HOLD_COOKIE);
   redirect(isUuid(tripId) ? `/trips/${tripId}` : "/");
+}
+
+const COOKIE_BASE = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+};
+
+async function rememberBooking(reference: string, bookingId: string) {
+  const store = await cookies();
+  store.set(ACCESS_COOKIE, addAccessEntry(await readAccessCookie(), { reference, bookingId }), {
+    ...COOKIE_BASE,
+    maxAge: ACCESS_COOKIE_MAX_AGE,
+  });
+}
+
+export type CompletePaymentResult =
+  | { ok: true }
+  | { ok: false; error: "expired" | "not_found" | "details_missing" | "not_verified" | "already_paid" | "unavailable" };
+
+/**
+ * Called by the checkout after the payment gateway reports back. Receives the
+ * payment RESULT only (never card details). Only a verified success marks the
+ * booking paid; anything else leaves the seats held.
+ */
+export async function completePayment(reference: string, paymentResult: unknown): Promise<CompletePaymentResult> {
+  const bookingId = await readHoldCookie();
+  const booking = bookingId ? await getBooking(bookingId) : null;
+  if (!booking || booking.reference !== reference) return { ok: false, error: "not_found" };
+  if (booking.status === "expired") return { ok: false, error: "expired" };
+
+  const success = parsePaymentSuccess(paymentResult);
+  if (!success) return { ok: false, error: "not_verified" };
+
+  const amountNgn = calculateTotal(booking.tickets.length, booking.trip.pricePerSeatNgn).totalNgn;
+  if (!(await verifyPayment(success, { bookingReference: booking.reference, amountNgn }))) {
+    return { ok: false, error: "not_verified" };
+  }
+
+  let client;
+  try {
+    client = createServiceClient();
+  } catch (e) {
+    console.error((e as Error).message);
+    return { ok: false, error: "unavailable" };
+  }
+  const { data, error } = await client.rpc("confirm_payment", {
+    p_booking_id: booking.bookingId,
+    p_amount_ngn: amountNgn,
+    p_method: success.method,
+    p_provider: success.provider,
+    p_payment_reference: success.transactionRef,
+  });
+  if (error) {
+    console.error("confirm_payment failed:", error.message);
+    return { ok: false, error: "unavailable" };
+  }
+
+  const outcome = data as { ok: boolean; error?: string };
+  if (!outcome.ok) {
+    switch (outcome.error) {
+      case "HOLD_EXPIRED":
+        return { ok: false, error: "expired" };
+      case "DETAILS_MISSING":
+        return { ok: false, error: "details_missing" };
+      case "ALREADY_PAID":
+        return { ok: false, error: "already_paid" };
+      case "AMOUNT_MISMATCH":
+        return { ok: false, error: "not_verified" };
+      default:
+        return { ok: false, error: "not_found" };
+    }
+  }
+
+  // The hold is over: keep access to the paid booking, forget the hold.
+  await rememberBooking(booking.reference, booking.bookingId);
+  (await cookies()).delete(HOLD_COOKIE);
+  return { ok: true };
+}
+
+export type LookupState = {
+  error?: string;
+  values?: { reference: string; contact: string };
+};
+
+/** Find a paid booking from any device with its reference plus the email or phone used to book. */
+export async function lookupBooking(_prev: LookupState, formData: FormData): Promise<LookupState> {
+  const rawReference = String(formData.get("reference") ?? "");
+  const rawContact = String(formData.get("contact") ?? "").trim();
+  const values = { reference: rawReference, contact: rawContact };
+
+  const reference = normalizeReferenceCode(rawReference);
+  if (!reference) return { error: "Enter your booking reference, for example JJ-4KQ9TX.", values };
+
+  const contact = rawContact.includes("@")
+    ? isValidEmail(rawContact)
+      ? rawContact.toLowerCase()
+      : null
+    : normalizeNigerianPhone(rawContact);
+  if (!contact) return { error: "Enter the email address or Nigerian phone number used to book.", values };
+
+  const { data, error } = await createPublicClient().rpc("find_booking", { p_reference: reference, p_contact: contact });
+  if (error) {
+    console.error("find_booking failed:", error.message);
+    return { error: "We couldn't search for bookings just now. Please try again.", values };
+  }
+  if (!data) {
+    return { error: "We couldn't find a paid booking with that reference and email or phone.", values };
+  }
+
+  await rememberBooking(reference, data as string);
+  redirect(`/bookings/${reference}`);
 }
