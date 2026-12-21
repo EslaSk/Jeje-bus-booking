@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { parseLayout, type OccupiedStatus, type SeatLayout } from "./seats";
 import { createPublicClient } from "./supabase/public";
 import {
   toTripListing,
@@ -85,3 +86,27 @@ export const getTrip = cache(async (tripId: string): Promise<TripListing | null>
   const rows = data as TripListingRow[];
   return rows.length ? toTripListing(rows[0]) : null;
 });
+
+export type TripSeatMap = {
+  layout: SeatLayout;
+  hasToilet: boolean;
+  occupied: { seatNumber: string; status: OccupiedStatus }[];
+};
+
+/** Layout plus held and taken seats for one trip. Returns null for an unknown trip id. */
+export async function getSeatMap(tripId: string): Promise<TripSeatMap | null> {
+  if (!UUID.test(tripId)) return null;
+  const { data, error } = await createPublicClient().rpc("get_seat_map", { p_trip_id: tripId });
+  if (error) throw new DataError("the seat map", error);
+  if (!data) return null;
+  const raw = data as {
+    layout: unknown;
+    has_toilet: boolean;
+    occupied: { seat_number: string; status: OccupiedStatus }[];
+  };
+  return {
+    layout: parseLayout(raw.layout),
+    hasToilet: raw.has_toilet,
+    occupied: raw.occupied.map((o) => ({ seatNumber: o.seat_number, status: o.status })),
+  };
+}

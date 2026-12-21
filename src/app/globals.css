@@ -347,6 +347,105 @@ html[data-intro="on"] #app-shell {
 }
 
 /* -----------------------------------------------------------------------------
+   Seats (SeatShape). One shape, coloured by state. Every state also has a
+   shape cue (tick, clock, cross) so colour is never the only signal.
+   -------------------------------------------------------------------------- */
+.seat-shape .seat-cushion,
+.seat-shape .seat-back,
+.seat-shape .seat-head,
+.seat-shape .seat-arm {
+  transition: fill 0.25s ease, stroke 0.25s ease, opacity 0.25s ease;
+  stroke-width: 1.5;
+}
+.seat-shape .seat-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: fill 0.25s ease;
+}
+.seat-shape .seat-mark {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* available */
+.seat-shape[data-variant="available"] .seat-cushion { fill: #1c2640; stroke: rgb(255 255 255 / 0.16); }
+.seat-shape[data-variant="available"] .seat-back { fill: #222d4b; stroke: rgb(255 255 255 / 0.12); }
+.seat-shape[data-variant="available"] .seat-head,
+.seat-shape[data-variant="available"] .seat-arm { fill: #2a3657; stroke: none; }
+.seat-shape[data-variant="available"] .seat-label { fill: var(--color-mist-100); }
+
+/* selected by you: the accent, glowing */
+.seat-shape[data-variant="selected"] .seat-cushion { fill: var(--color-accent); stroke: var(--color-accent-bright); }
+.seat-shape[data-variant="selected"] .seat-back { fill: var(--color-accent-deep); stroke: var(--color-accent); }
+.seat-shape[data-variant="selected"] .seat-head,
+.seat-shape[data-variant="selected"] .seat-arm { fill: var(--color-accent-deep); stroke: none; }
+.seat-shape[data-variant="selected"] .seat-label { fill: var(--color-on-accent); }
+.seat-shape[data-variant="selected"] .seat-mark { stroke: var(--color-on-accent); }
+
+/* held by someone else: amber outline */
+.seat-shape[data-variant="held"] .seat-cushion { fill: rgb(247 184 75 / 0.14); stroke: var(--color-held); }
+.seat-shape[data-variant="held"] .seat-back { fill: rgb(247 184 75 / 0.22); stroke: rgb(247 184 75 / 0.6); }
+.seat-shape[data-variant="held"] .seat-head,
+.seat-shape[data-variant="held"] .seat-arm { fill: rgb(247 184 75 / 0.3); stroke: none; }
+.seat-shape[data-variant="held"] .seat-label { fill: var(--color-held); }
+.seat-shape[data-variant="held"] .seat-mark { stroke: var(--color-held); }
+
+/* taken: dimmed */
+.seat-shape[data-variant="taken"] .seat-cushion { fill: #121a2d; stroke: rgb(255 255 255 / 0.22); stroke-dasharray: 3 3; }
+.seat-shape[data-variant="taken"] .seat-back,
+.seat-shape[data-variant="taken"] .seat-head,
+.seat-shape[data-variant="taken"] .seat-arm { fill: #1a2238; stroke: none; }
+.seat-shape[data-variant="taken"] .seat-label { fill: var(--color-mist-500); }
+.seat-shape[data-variant="taken"] .seat-mark { stroke: var(--color-mist-500); }
+
+/* driver (decorative) */
+.seat-shape[data-variant="driver"] .seat-cushion { fill: #161e33; stroke: rgb(255 255 255 / 0.12); }
+.seat-shape[data-variant="driver"] .seat-back,
+.seat-shape[data-variant="driver"] .seat-head,
+.seat-shape[data-variant="driver"] .seat-arm { fill: #1d2741; stroke: none; }
+
+/* seat buttons on the map */
+.seat-button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.seat-button svg {
+  overflow: visible;
+  transition: transform 0.25s var(--ease-out-soft), filter 0.25s ease;
+}
+.seat-button[data-state="available"]:hover svg {
+  transform: translateY(-2px);
+}
+.seat-button[data-state="available"]:hover .seat-cushion {
+  stroke: var(--color-accent);
+}
+.seat-button[data-state="selected"] svg {
+  filter: drop-shadow(0 0 10px rgb(46 242 176 / 0.55));
+  animation: seat-pop 0.34s var(--ease-out-soft);
+}
+.seat-button[data-state="held"],
+.seat-button[data-state="taken"] {
+  cursor: not-allowed;
+}
+.seat-button:focus-visible {
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+.seat-taken-hatch {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.04) 0 3px, transparent 3px 7px);
+}
+
+@keyframes seat-pop {
+  0% { transform: scale(0.9); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* -----------------------------------------------------------------------------
    Reduced motion: no intro, and every animation or transition becomes instant.
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

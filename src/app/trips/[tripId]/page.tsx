@@ -3,18 +3,19 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRightIcon, ChevronLeftIcon, SeatIcon } from "@/components/icons";
+import { ArrowRightIcon, ChevronLeftIcon } from "@/components/icons";
+import { SeatPicker } from "@/components/seat-map/seat-picker";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { formatNaira } from "@/lib/money";
 import { searchHref } from "@/lib/search";
 import { formatLongDate, formatTime, isPast, lagosDateString } from "@/lib/time";
-import { getTrip } from "@/lib/trips";
+import { getSeatMap, getTrip } from "@/lib/trips";
 
 export const metadata: Metadata = { title: "Choose your seats" };
 
 export default function TripPage(props: PageProps<"/trips/[tripId]">) {
   return (
-    <main id="main" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+    <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <Suspense fallback={<TripSkeleton />}>
         <TripOverview params={props.params} />
       </Suspense>
@@ -24,8 +25,8 @@ export default function TripPage(props: PageProps<"/trips/[tripId]">) {
 
 async function TripOverview({ params }: { params: Promise<{ tripId: string }> }) {
   const { tripId } = await params;
-  const trip = await getTrip(tripId);
-  if (!trip) notFound();
+  const [trip, seatMap] = await Promise.all([getTrip(tripId), getSeatMap(tripId)]);
+  if (!trip || !seatMap) notFound();
   await io(); // departure check uses the current time
 
   const departed = isPast(trip.departureAt);
@@ -80,17 +81,13 @@ async function TripOverview({ params }: { params: Promise<{ tripId: string }> })
           </Link>
         </section>
       ) : (
-        <section className="card grid place-items-center gap-3 border-dashed p-10 text-center" aria-labelledby="seats-title">
-          <span className="grid size-14 place-items-center rounded-2xl bg-accent/10 text-accent">
-            <SeatIcon className="size-6" />
-          </span>
-          <h2 id="seats-title" className="font-display text-xl font-semibold">
-            Seat map coming in the next build step
-          </h2>
-          <p className="max-w-md text-mist-300">
-            You&apos;ll pick seats on a top-down map of the {trip.vehicleTypeName.toLowerCase()} here.
-          </p>
-        </section>
+        <SeatPicker
+          layout={seatMap.layout}
+          hasToilet={seatMap.hasToilet}
+          occupied={seatMap.occupied}
+          pricePerSeatNgn={trip.pricePerSeatNgn}
+          vehicleName={trip.vehicleTypeName}
+        />
       )}
     </div>
   );
@@ -121,7 +118,10 @@ function TripSkeleton() {
           ))}
         </div>
       </div>
-      <div className="skeleton h-64" />
+      <div className="grid gap-6 lg:grid-cols-[1fr_21rem]">
+        <div className="skeleton h-[32rem]" />
+        <div className="skeleton h-56" />
+      </div>
     </div>
   );
 }
