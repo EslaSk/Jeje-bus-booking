@@ -1,15 +1,57 @@
 # Jeje
 
-Bus terminal booking for Nigerian intercity travel: search trips, pick seats on a
-top-down vehicle map, and get one QR-coded ticket per seat.
+Intercity bus booking for Nigeria. Search trips out of Abuja and across the
+country, pick your exact seat on a top-down map of the real vehicle, pay through
+a mock checkout, and get one QR-coded ticket per seat. Operators sign in to run
+the timetable and see who is on every trip.
 
-> Work in progress. The full write-up (seat-locking design, vehicle layouts,
-> ticket design, screenshots) lands with the final milestone.
+Built as a portfolio project. Payments are simulated and no money moves.
+
+![Seat map on a 50-seat coach](docs/screenshots/03-seat-map.png)
+
+## Features
+
+**Passengers** (no account needed)
+
+- Search by route and date, with a seven-day strip of fares, time-of-day
+  filters, and sorting.
+- Seat maps drawn from each vehicle type's layout data: the 18-seat Toyota
+  Hiace, the 7-seat Toyota Sienna, and the 50-seat coach. They work with a
+  keyboard and a screen reader, and on a phone.
+- Seats are held for 10 minutes while you add passenger details. If someone
+  beats you to a seat, you see "Seat 4B was just taken".
+- Mock card and bank transfer checkout, then one ticket per seat, each with its
+  own ticket number (`TKT-XXXXXX`) and QR code.
+- Reopen a booking on any device with its reference (`JJ-XXXXXX`) plus the
+  email or phone used to book.
+
+**Operators** (Supabase login)
+
+- A dashboard of today's revenue, seats sold, departures, and live holds.
+- Add, edit, and delete routes, vehicles, and trips.
+- Every trip's seat map and passenger list, with revenue.
+
+Money is stored as whole naira. Times are stored in UTC and shown in Lagos time,
+and phone numbers are saved as +234.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Home](docs/screenshots/01-home.png) | ![Search results](docs/screenshots/02-search.png) |
+| Home and search | Results with a fare strip |
+| ![Seats held](docs/screenshots/04-hold.png) | ![Mock checkout](docs/screenshots/05-checkout.png) |
+| Seats held for 10 minutes | Mock checkout |
+| ![Tickets](docs/screenshots/06-tickets.png) | ![Operator trip](docs/screenshots/09-operator-trip.png) |
+| One QR ticket per seat | Operator view of a trip |
+| ![Operator dashboard](docs/screenshots/08-operator-dashboard.png) | <img src="docs/screenshots/07-phone-seat-map.png" alt="Seat map on a phone" width="260"> |
+| Operator dashboard | Minibus seat map on a phone |
 
 ## Stack
 
-Next.js (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres, auth, RLS) ·
-Vitest · Playwright
+Next.js 16 (App Router, TypeScript strict, Cache Components) · Tailwind CSS 4 ·
+Supabase (Postgres, auth, row-level security) · Vitest and React Testing
+Library · Playwright
 
 ## Local setup
 
@@ -17,19 +59,44 @@ Requires Node 20+ and Docker (for the local Supabase stack).
 
 ```bash
 npm install
-npm run db:start          # starts local Supabase, prints the URL and anon key
-cp .env.example .env.local  # paste the URL and anon key in
-npm run db:reset          # applies migrations and loads supabase/seed.sql
+npm run db:start            # starts local Supabase, prints the URL and keys
+cp .env.example .env.local  # paste in the URL, anon key, and service role key
+npm run db:reset            # applies migrations and loads supabase/seed.sql
 npm run dev
 ```
 
-The seed creates a local-only operator account: `operator@jeje.test` /
+The seed creates an operator account: `operator@jeje.test` /
 `jeje-demo-operator`.
 
-## Database
+## Project layout
 
-- `supabase/migrations/`: schema, constraints, and row-level security
-- `supabase/seed.sql`: vehicle types and layouts, routes, vehicles, 21 days of trips, sample bookings
+- `src/app/`: pages and server actions (`book/actions.ts` for passengers,
+  `operator/actions.ts` for the console)
+- `src/components/seat-map/`: the data-driven seat map
+- `src/lib/`: pure logic with unit tests (pricing, seats, holds, codes,
+  passenger details, payments, operator form checks)
+- `src/proxy.ts`: keeps the operator session fresh and guards `/operator`
+- `supabase/migrations/`: schema, constraints, row-level security, and the
+  database functions for holds, payments, and the operator console
+- `supabase/seed.sql`: vehicle types and layouts, 14 routes, 24 vehicles, a
+  daily timetable, and sample bookings
+- `e2e/`: Playwright tests
+
+## Vehicle layouts
+
+Each vehicle type stores its seat layout as JSON rows of seat letters and gaps
+(`null` is an aisle or empty space). The seat map, the database's seat checks,
+and the seat counts all read from that one source. Nothing is hard-coded in
+components.
+
+| Type | Seats | Layout |
+| --- | --- | --- |
+| Standard minibus (Toyota Hiace) | 18 | rows 1 to 4: 2 + aisle + 2, row 5: 2 |
+| Comfort ride (Toyota Sienna) | 7 | 2, 3, 2 |
+| Long-distance coach | 50 | rows 1 to 12: 2 + aisle + 2, row 13: 2 (toilet beside it) |
+
+Long routes from Abuja (Lagos, Kano, Port Harcourt) and Kano to Lagos run
+coaches. Shorter routes run the Hiace and the Sienna.
 
 ## How seat holds work
 
@@ -119,8 +186,75 @@ login on a public deployment, set `JEJE_SHOW_DEMO_LOGIN=true` at build time.
 
 ```bash
 npm run test        # unit and component tests (Vitest)
-npm run test:e2e    # Playwright: card payment success and decline, desktop and phone
+npm run test:e2e    # Playwright, desktop and phone
 ```
 
-The end-to-end tests need a seeded database (`npm run db:reset`). They start
-`npm run dev` automatically, or set `PLAYWRIGHT_BASE_URL` to use a running server.
+Unit tests cover pricing, seat state, hold expiry, ticket and reference codes,
+phone and email checks, the mock card rules, operator form checks, and the seat
+map components.
+
+The Playwright tests:
+
+- search, select two seats, pay, and see two tickets with different seat numbers
+  (and check that card details never leave the browser);
+- a declined card leaves the seats held;
+- the operator console is locked until an operator signs in;
+- an operator schedules a trip, passengers find it in search, and the operator
+  deletes it.
+
+They need a seeded database (`npm run db:reset`). They start `npm run dev`
+automatically, or set `PLAYWRIGHT_BASE_URL` to use a running server.
+
+## Deploying (Supabase and Vercel)
+
+**1. Database.** Turn on **pg_cron** first (Dashboard > Database > Extensions)
+in a new Supabase project. Then, from this folder:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push --include-seed   # migrations, then the demo data
+```
+
+With pg_cron on, the migrations schedule two jobs themselves:
+- expiring run-out holds every minute;
+- topping up the demo timetable every night, so the demo always has about three
+  weeks of trips.
+
+If you turned pg_cron on after pushing, run this once in the SQL editor:
+
+```sql
+select cron.schedule('jeje-expire-holds', '* * * * *', 'select public.expire_stale_holds()');
+select cron.schedule('jeje-demo-timetable', '15 23 * * *', 'select private.schedule_demo_trips(21)');
+```
+
+Without pg_cron the app still works, because holds also expire whenever they are
+read. Only the timetable stops growing; `select private.schedule_demo_trips(21);`
+tops it up by hand.
+
+**2. The operator password.** The seed's operator password is published in this
+README, so pick one:
+- Change it (Dashboard > Authentication > Users).
+- Or keep it on purpose so visitors can try the console, and set
+  `JEJE_SHOW_DEMO_LOGIN=true` to show it on the login page. Anyone can then edit
+  the demo timetable.
+
+To add a real operator, create the user under Authentication, then run:
+
+```sql
+insert into public.operators (user_id, full_name)
+select id, 'Your Name' from auth.users where email = 'you@example.com';
+```
+
+**3. The app.** Import the repository into Vercel and set these environment
+variables. The values are under Project Settings > API in Supabase.
+
+| Variable | Notes |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon (publishable) key. Safe in the browser. |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role (secret) key. Server only: mark it sensitive and never prefix it with `NEXT_PUBLIC_`. |
+| `JEJE_SHOW_DEMO_LOGIN` | Optional. `true` shows the demo operator login. Read at build time, so redeploy after changing it. |
+
+Then deploy. Finally, set the Vercel URL as the Site URL under Supabase
+Authentication > URL Configuration.

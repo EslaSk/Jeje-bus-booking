@@ -139,7 +139,7 @@ join public.vehicle_types vt on vt.slug = v.type_slug;
 -- Each slot has its own vehicle and its own price per seat (whole naira).
 -- -----------------------------------------------------------------------------
 
-with schedule (origin, destination, plate, depart_local, price_ngn) as (values
+insert into private.demo_timetable (origin, destination, plate_number, depart_local, price_ngn) values
   -- Abuja <-> Lagos: long haul, coach (day and night)
   ('Abuja',         'Lagos',         'ABJ-501CA', time '06:00', 18500),
   ('Abuja',         'Lagos',         'ABJ-602CB', time '18:00', 19500),
@@ -170,24 +170,11 @@ with schedule (origin, destination, plate, depart_local, price_ngn) as (values
   ('Port Harcourt', 'Enugu',         'PHC-935HH', time '08:00',  7500),
   -- Kano <-> Lagos: the longest run, coach only
   ('Kano',          'Lagos',         'KAN-551CK', time '05:30', 24000),
-  ('Lagos',         'Kano',          'KJA-662CL', time '05:30', 24000)
-),
-lagos_today as (
-  select (now() at time zone 'Africa/Lagos')::date as d
-)
-insert into public.trips (route_id, vehicle_id, departure_at, price_per_seat_ngn)
-select
-  r.id,
-  v.id,
-  ((lt.d + day_offset) + s.depart_local) at time zone 'Africa/Lagos',
-  s.price_ngn
-from schedule s
-join public.routes r   on r.origin = s.origin and r.destination = s.destination
-join public.vehicles v on v.plate_number = s.plate
-cross join lagos_today lt
-cross join generate_series(0, 20) as day_offset
--- skip today's departures that have already left
-where ((lt.d + day_offset) + s.depart_local) at time zone 'Africa/Lagos' > now();
+  ('Lagos',         'Kano',          'KJA-662CL', time '05:30', 24000);
+
+-- Trips for the next 21 days (today's already-departed slots are skipped).
+-- In production pg_cron tops this up nightly, so the demo never runs dry.
+select private.schedule_demo_trips(21);
 
 -- -----------------------------------------------------------------------------
 -- Sample paid bookings, so search shows realistic "seats left" and seat maps
