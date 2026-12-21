@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { holdSeats } from "@/app/book/actions";
 import { AlertIcon, ArrowRightIcon } from "@/components/icons";
+import { HOLD_MINUTES, seatTakenMessage } from "@/lib/holds";
 import { formatNaira } from "@/lib/money";
 import { calculateTotal } from "@/lib/pricing";
 import {
@@ -22,6 +24,9 @@ import { SeatMap } from "./seat-map";
 const REFRESH_MS = 20_000;
 
 type Props = {
+  tripId: string;
+  /** A live hold this device already has on this trip; its seats start selected. */
+  ownHold: { reference: string; seats: string[] } | null;
   layout: SeatLayout;
   hasToilet: boolean;
   occupied: { seatNumber: string; status: OccupiedStatus }[];
@@ -29,10 +34,20 @@ type Props = {
   vehicleName: string;
 };
 
-export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePerSeatNgn, vehicleName }: Props) {
+export function SeatPicker({
+  tripId,
+  ownHold,
+  layout,
+  hasToilet,
+  occupied: occupiedList,
+  pricePerSeatNgn,
+  vehicleName,
+}: Props) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [holding, startHolding] = useTransition();
+  const [picked, setPicked] = useState<string[]>(ownHold?.seats ?? []);
+  const [holdError, setHoldError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -80,6 +95,38 @@ export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePer
     );
   }
 
+  function proceed() {
+    if (selected.length === 0 || holding) return;
+    setHoldError(null);
+    // Same seats as the hold this device already has: carry on with it rather than restarting the clock.
+    if (ownHold && sameSeats(selected, ownHold.seats)) {
+      router.push(`/book/${ownHold.reference}`);
+      return;
+    }
+    startHolding(async () => {
+      const result = await holdSeats(tripId, selected);
+      if (result.ok) {
+        router.push(`/book/${result.reference}`);
+        return;
+      }
+      const { error } = result;
+      let message: string;
+      if (error.kind === "seat_taken") {
+        message = `${seatTakenMessage(error.seats)} Please choose another seat.`;
+        setPicked(selected.filter((s) => !error.seats.includes(s)));
+        startRefresh(() => router.refresh());
+      } else if (error.kind === "trip_departed") {
+        message = "This trip has already left. Search again for a later departure.";
+      } else if (error.kind === "invalid") {
+        message = "Choose between 1 and 6 available seats.";
+      } else {
+        message = "We couldn't hold your seats just now. Please try again.";
+      }
+      setHoldError(message);
+      setAnnouncement(message);
+    });
+  }
+
   const long = layout.rows.length > 6;
 
   return (
@@ -108,6 +155,18 @@ export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePer
         <div className="mt-4">
           <SeatLegend counts={counts} />
         </div>
+
+        {holdError && (
+          <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border border-held/40 bg-held/10 p-3 text-sm text-held">
+            <AlertIcon className="mt-0.5 size-4 shrink-0" />
+            <p className="flex-1" data-testid="hold-error">
+              {holdError}
+            </p>
+            <button type="button" onClick={() => setHoldError(null)} className="font-medium underline underline-offset-4">
+              OK
+            </button>
+          </div>
+        )}
 
         {lost.length > 0 && (
           <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border border-held/40 bg-held/10 p-3 text-sm text-held">
@@ -164,7 +223,7 @@ export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePer
               {formatNaira(breakdown.totalNgn)}
             </p>
           </div>
-          <ContinueButton count={selected.length} className="shrink-0 px-5" />
+          <ContinueButton count={selected.length} pending={holding} onClick={proceed} className="shrink-0 px-5" />
         </div>
         {notice && (
           <p className="mt-2 text-sm text-held lg:hidden" role="status">
@@ -224,11 +283,11 @@ export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePer
             </div>
           </dl>
 
-          <ContinueButton count={selected.length} className="mt-4 w-full" />
+          <ContinueButton count={selected.length} pending={holding} onClick={proceed} className="mt-4 w-full" />
           <p className="mt-2 text-center text-xs text-mist-500">
             {selected.length === 0
               ? "Select at least one seat to continue."
-              : "Holding seats and booking arrive in the next build step."}
+              : `We hold your seats for ${HOLD_MINUTES} minutes while you add passenger details.`}
           </p>
         </div>
       </aside>
@@ -236,17 +295,31 @@ export function SeatPicker({ layout, hasToilet, occupied: occupiedList, pricePer
   );
 }
 
-/** Disabled until milestone 4 adds seat holds and the booking form. */
-function ContinueButton({ count, className = "" }: { count: number; className?: string }) {
+function sameSeats(a: string[], b: string[]) {
+  return a.length === b.length && a.every((s) => b.includes(s));
+}
+
+function ContinueButton({
+  count,
+  pending,
+  onClick,
+  className = "",
+}: {
+  count: number;
+  pending: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className={`btn-primary ${className}`}
-      disabled
-      title={count === 0 ? "Select at least one seat" : "Booking arrives in the next build step"}
+      disabled={count === 0 || pending}
+      aria-busy={pending || undefined}
     >
-      Continue
-      <ArrowRightIcon className="size-4" />
+      {pending ? "Holding seats…" : "Continue"}
+      {!pending && <ArrowRightIcon className="size-4" />}
     </button>
   );
 }

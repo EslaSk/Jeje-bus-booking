@@ -9,6 +9,7 @@ import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { formatNaira } from "@/lib/money";
 import { searchHref } from "@/lib/search";
 import { formatLongDate, formatTime, isPast, lagosDateString } from "@/lib/time";
+import { getBooking, readHoldCookie } from "@/lib/bookings";
 import { getSeatMap, getTrip } from "@/lib/trips";
 
 export const metadata: Metadata = { title: "Choose your seats" };
@@ -25,8 +26,11 @@ export default function TripPage(props: PageProps<"/trips/[tripId]">) {
 
 async function TripOverview({ params }: { params: Promise<{ tripId: string }> }) {
   const { tripId } = await params;
-  const [trip, seatMap] = await Promise.all([getTrip(tripId), getSeatMap(tripId)]);
+  const holdId = await readHoldCookie();
+  const [trip, seatMap] = await Promise.all([getTrip(tripId), getSeatMap(tripId, holdId)]);
   if (!trip || !seatMap) notFound();
+  // Coming back from the booking page: start from the seats already held on this device.
+  const ownHold = holdId && seatMap.ownSeats.length > 0 ? await getBooking(holdId) : null;
   await io(); // departure check uses the current time
 
   const departed = isPast(trip.departureAt);
@@ -82,9 +86,13 @@ async function TripOverview({ params }: { params: Promise<{ tripId: string }> })
         </section>
       ) : (
         <SeatPicker
+          // Start fresh whenever this device's hold changes (made, replaced, cancelled, or expired)
+          key={ownHold?.status === "held" ? ownHold.reference : "no-hold"}
           layout={seatMap.layout}
           hasToilet={seatMap.hasToilet}
           occupied={seatMap.occupied}
+          ownHold={ownHold?.status === "held" ? { reference: ownHold.reference, seats: seatMap.ownSeats } : null}
+          tripId={trip.tripId}
           pricePerSeatNgn={trip.pricePerSeatNgn}
           vehicleName={trip.vehicleTypeName}
         />

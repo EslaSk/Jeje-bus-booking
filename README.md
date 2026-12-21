@@ -30,3 +30,25 @@ The seed creates a local-only operator account: `operator@jeje.test` /
 
 - `supabase/migrations/`: schema, constraints, and row-level security
 - `supabase/seed.sql`: vehicle types and layouts, routes, vehicles, 21 days of trips, sample bookings
+
+## How seat holds work
+
+Passengers don't sign in. Choosing seats and pressing Continue calls the
+`create_hold` database function, which in one transaction:
+
+1. marks run-out holds on that trip as expired and deletes their tickets,
+2. releases this device's previous hold, if there is one,
+3. inserts a `held` booking (`expires_at` = now + 10 minutes) and one ticket per seat.
+
+The unique constraint on `tickets (trip_id, seat_number)` is what stops double
+booking. If two people race for a seat, Postgres makes the second insert wait
+and then fail. The function reports that as `SEAT_TAKEN:4B`, and the seat map
+shows "Seat 4B was just taken" and refreshes.
+
+Expired holds never block anyone: every read (search, seat map) ignores held
+bookings past `expires_at`. They are also tidied lazily, and every minute by
+`pg_cron` where that extension is available.
+
+The booking id is kept in an httpOnly cookie and never shown. A booking
+reference on its own (`JJ-4KQ9TX`) can't open or change a hold. Booking status
+only moves `held → paid` or `held → expired`, and a trigger enforces this.

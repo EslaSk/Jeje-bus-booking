@@ -78,6 +78,10 @@ export async function getTripDays(from: string, to: string, start: string, days:
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
 /** Returns null for an unknown or malformed trip id. */
 export const getTrip = cache(async (tripId: string): Promise<TripListing | null> => {
   if (!UUID.test(tripId)) return null;
@@ -91,22 +95,32 @@ export type TripSeatMap = {
   layout: SeatLayout;
   hasToilet: boolean;
   occupied: { seatNumber: string; status: OccupiedStatus }[];
+  /** Seats in the viewer's own live hold on this trip (shown as selected, not held). */
+  ownSeats: string[];
 };
 
-/** Layout plus held and taken seats for one trip. Returns null for an unknown trip id. */
-export async function getSeatMap(tripId: string): Promise<TripSeatMap | null> {
+/**
+ * Layout plus held and taken seats for one trip. Returns null for an unknown trip id.
+ * `ownBookingId` comes from the hold cookie; its seats are reported as the viewer's own.
+ */
+export async function getSeatMap(tripId: string, ownBookingId?: string | null): Promise<TripSeatMap | null> {
   if (!UUID.test(tripId)) return null;
-  const { data, error } = await createPublicClient().rpc("get_seat_map", { p_trip_id: tripId });
+  const { data, error } = await createPublicClient().rpc("get_seat_map", {
+    p_trip_id: tripId,
+    p_own_booking_id: ownBookingId && UUID.test(ownBookingId) ? ownBookingId : null,
+  });
   if (error) throw new DataError("the seat map", error);
   if (!data) return null;
   const raw = data as {
     layout: unknown;
     has_toilet: boolean;
     occupied: { seat_number: string; status: OccupiedStatus }[];
+    own_seats?: string[];
   };
   return {
     layout: parseLayout(raw.layout),
     hasToilet: raw.has_toilet,
     occupied: raw.occupied.map((o) => ({ seatNumber: o.seat_number, status: o.status })),
+    ownSeats: raw.own_seats ?? [],
   };
 }
