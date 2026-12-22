@@ -223,7 +223,8 @@
 }
 
 /* -----------------------------------------------------------------------------
-   Intro: a bus drives across a night road on first visit (see IntroOverlay).
+   Intro: real footage of a Toyota HiAce driving across the screen on first visit
+   (see IntroOverlay).
    Hidden unless the inline boot script sets <html data-intro="on">, so it never
    shows without JavaScript, on repeat visits, or with reduced motion.
    -------------------------------------------------------------------------- */
@@ -246,8 +247,9 @@ html[data-intro="exit"] .intro {
   animation: intro-fade-out 0.55s ease-in 0.35s forwards;
 }
 
-html[data-intro="exit"] .intro-bus {
-  animation: intro-bus-exit 0.75s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+/* The footage eases forward a touch as it fades, like pulling away. */
+html[data-intro="exit"] .intro-video {
+  animation: intro-video-exit 0.9s ease-in forwards;
 }
 
 html[data-intro="exit"] .intro-skip {
@@ -265,71 +267,9 @@ html[data-intro="on"] #app-shell {
     transform 0.6s var(--ease-out-soft);
 }
 
-.intro-bus {
-  animation: intro-bus-enter 1.1s var(--ease-out-soft) both;
-}
-
-.intro-bus-body {
-  animation: intro-bus-cruise 0.9s ease-in-out 1.1s infinite alternate;
-}
-
-.intro-wheel {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: intro-wheel-spin 0.5s linear infinite;
-}
-
-.intro-lanes {
-  animation: intro-lanes 0.45s linear infinite;
-}
-
-.intro-stars {
-  animation: intro-twinkle 3s ease-in-out infinite alternate;
-}
-
-@keyframes intro-bus-enter {
-  from {
-    transform: translateX(-75vw);
-  }
+@keyframes intro-video-exit {
   to {
-    transform: translateX(0);
-  }
-}
-@keyframes intro-bus-exit {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(120vw);
-  }
-}
-@keyframes intro-bus-cruise {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-2px);
-  }
-}
-@keyframes intro-wheel-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes intro-lanes {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: -120px;
-  }
-}
-@keyframes intro-twinkle {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 0.8;
+    transform: scale(1.06);
   }
 }
 @keyframes intro-fade-out {

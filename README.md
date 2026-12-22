@@ -57,15 +57,19 @@ Next.js 16 (App Router, TypeScript strict, Cache Components) · Tailwind CSS 4 �
 Supabase (Postgres, auth, row-level security) · Vitest and React Testing
 Library · Playwright
 
-## Photos
+## Photos and video
 
-Free-to-use photos from Pexels, saved in `public/images/` and served through
+Free-to-use photos and video from Pexels, saved in `public/images/` and served through
 Next.js image optimisation:
 
 - Home hero: [Highway light trails at night](https://www.pexels.com/photo/dynamic-highway-light-trails-at-night-30195133/)
 - Standard minibus: [Toyota HiAce](https://www.pexels.com/photo/custom-toyota-hiace-minivan-on-the-street-19548262/)
 - Comfort ride: [Toyota Sienna](https://www.pexels.com/photo/car-near-wooden-house-at-night-12689694/)
 - Long-distance coach: [White coach on a highway](https://www.pexels.com/photo/busy-highway-with-white-passenger-bus-in-eswatini-36972862/)
+- Loading intro video: [White van passing colonial buildings](https://www.pexels.com/video/white-van-passing-colonial-buildings-in-street-scene-28835675/)
+  (a Toyota HiAce; `public/intro/`, 540p for phones and 720p for larger screens).
+  It plays once per browser tab, never with reduced motion, and is not
+  downloaded at all when the intro is skipped.
 
 To swap a vehicle photo, replace the file in `public/images/vehicles/` and
 adjust its alt text and crop in `src/lib/vehicle-photos.ts`. The cards tint every
