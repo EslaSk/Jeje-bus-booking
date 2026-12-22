@@ -12,6 +12,7 @@ const dayMonth = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "shor
 export function DateStrip({
   from,
   to,
+  vehicle,
   selected,
   today,
   maxDate,
@@ -19,6 +20,8 @@ export function DateStrip({
 }: {
   from: string;
   to: string;
+  /** Carried into every date link so the chosen vehicle type sticks. */
+  vehicle?: string;
   selected: string;
   today: string;
   maxDate: string;
@@ -32,7 +35,7 @@ export function DateStrip({
   return (
     <nav aria-label="Choose a travel date" className="flex items-stretch gap-2">
       <StripArrow
-        href={canGoEarlier ? searchHref({ from, to, date: daysBetween(today, earlier) < 0 ? today : earlier }) : null}
+        href={canGoEarlier ? searchHref({ from, to, vehicle, date: daysBetween(today, earlier) < 0 ? today : earlier }) : null}
         label="Earlier dates"
       >
         <ChevronLeftIcon className="size-4" />
@@ -46,7 +49,7 @@ export function DateStrip({
           return (
             <li key={day.date} className="min-w-[5.5rem] flex-1 snap-start">
               <Link
-                href={searchHref({ from, to, date: day.date })}
+                href={searchHref({ from, to, vehicle, date: day.date })}
                 aria-current={active ? "date" : undefined}
                 aria-label={`${weekday.format(instant)} ${dayMonth.format(instant)}: ${
                   none ? "no seats available" : `${day.tripCount} trips from ${formatNaira(day.minPriceNgn ?? 0)}`
@@ -70,7 +73,7 @@ export function DateStrip({
         })}
       </ol>
 
-      <StripArrow href={canGoLater ? searchHref({ from, to, date: later }) : null} label="Later dates">
+      <StripArrow href={canGoLater ? searchHref({ from, to, vehicle, date: later }) : null} label="Later dates">
         <ChevronRightIcon className="size-4" />
       </StripArrow>
     </nav>

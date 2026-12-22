@@ -46,6 +46,35 @@ describe("searchHref", () => {
       "/search?from=Abuja&to=Port+Harcourt&date=2026-12-24",
     );
   });
+
+  it("adds the vehicle type only when one is chosen", () => {
+    expect(searchHref({ from: "Lagos", to: "Ibadan", date: "2026-12-24", vehicle: "comfort" })).toBe(
+      "/search?from=Lagos&to=Ibadan&date=2026-12-24&vehicle=comfort",
+    );
+    expect(searchHref({ from: "Lagos", to: "Ibadan", date: "2026-12-24", vehicle: undefined })).toBe(
+      "/search?from=Lagos&to=Ibadan&date=2026-12-24",
+    );
+  });
+});
+
+describe("parseSearchParams vehicle", () => {
+  it("keeps a vehicle type slug, lower-cased", () => {
+    const parsed = parseSearchParams({ from: "Lagos", to: "Ibadan", date: today, vehicle: "Comfort" }, today);
+    expect(parsed).toEqual({ ok: true, query: { from: "Lagos", to: "Ibadan", date: today, vehicle: "comfort" } });
+  });
+
+  it("treats an empty or malformed vehicle as any vehicle", () => {
+    for (const vehicle of ["", "  ", "<script>", "a".repeat(40), "1coach"]) {
+      const parsed = parseSearchParams({ from: "Lagos", to: "Ibadan", date: today, vehicle }, today);
+      expect(parsed).toEqual({ ok: true, query: { from: "Lagos", to: "Ibadan", date: today } });
+    }
+  });
+
+  it("remembers the vehicle when the search is incomplete", () => {
+    const parsed = parseSearchParams({ vehicle: "coach" }, today);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(parsed.partial.vehicle).toBe("coach");
+  });
 });
 
 describe("dateStripStart", () => {

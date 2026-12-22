@@ -2,10 +2,14 @@ import { io } from "next/cache";
 import Image from "next/image";
 import { SnowflakeIcon, SparkIcon } from "@/components/icons";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
+import { RideChoiceButton } from "./ride-choice-button";
 import { getVehicleTypes } from "@/lib/trips";
 import { vehiclePhoto } from "@/lib/vehicle-photos";
 
-/** The three vehicle classes, straight from the vehicle_types table. */
+/**
+ * The three vehicle classes, straight from the vehicle_types table. Each card is
+ * selectable: choosing one sets the vehicle in the search form above.
+ */
 export async function RideTypes() {
   await io();
   const types = await getVehicleTypes();
@@ -14,7 +18,10 @@ export async function RideTypes() {
       {types.map((t) => {
         const photo = vehiclePhoto(t.slug);
         return (
-          <li key={t.slug} className="card relative overflow-hidden">
+          <li
+            key={t.slug}
+            className="card relative flex flex-col overflow-hidden transition duration-300 hover:border-accent/35 has-[[aria-pressed=true]]:border-accent/70 has-[[aria-pressed=true]]:shadow-glow"
+          >
             {photo && (
               <div className="relative isolate aspect-[16/9] overflow-hidden border-b border-white/5 bg-ink-900">
                 <Image
@@ -32,7 +39,7 @@ export async function RideTypes() {
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-850 via-ink-850/10 to-transparent" />
               </div>
             )}
-            <div className="relative p-6 pt-4">
+            <div className="relative px-6 pt-4 pb-5">
               <div className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-accent/10 blur-3xl" />
               <VehicleGlyph slug={t.slug} className="h-10 w-20 text-accent drop-shadow-[0_0_8px_rgb(46_242_176/0.5)]" />
               <h3 className="mt-3 font-display text-xl font-semibold">{t.name}</h3>
@@ -52,6 +59,9 @@ export async function RideTypes() {
                   ))}
                 </ul>
               )}
+            </div>
+            <div className="mt-auto px-6 pb-6">
+              <RideChoiceButton slug={t.slug} name={t.name} />
             </div>
           </li>
         );

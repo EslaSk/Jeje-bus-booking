@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ArrowRightIcon } from "@/components/icons";
+import { searchHref } from "@/lib/search";
 import { applyTripFilters, DEFAULT_FILTERS, type TripFilters, type TripSort } from "@/lib/trip-filters";
 import { PARTS_OF_DAY, partOfDay, type PartOfDay } from "@/lib/time";
 import type { TripListing } from "@/lib/types";
@@ -12,17 +15,47 @@ const SORTS: { id: TripSort; label: string }[] = [
   { id: "seats", label: "Most seats left" },
 ];
 
-/** Filter chips, sort, and the list of trip cards for one day. */
-export function TripResults({ trips }: { trips: TripListing[] }) {
-  const [filters, setFilters] = useState<TripFilters>(DEFAULT_FILTERS);
-  const visible = useMemo(() => applyTripFilters(trips, filters), [trips, filters]);
+type VehicleOption = { slug: string; name: string };
+type RoutePair = { origin: string; destination: string };
 
-  // Only offer filters that would match something today.
+/**
+ * Filter chips, sort, and the list of trip cards for one day.
+ * With `vehicleTypes`, every vehicle type gets a chip even if none runs that day, so
+ * passengers can always see the choice; `routesByVehicle` then points them to routes that have it.
+ */
+export function TripResults({
+  trips,
+  vehicleTypes,
+  initialVehicle,
+  routesByVehicle,
+  date,
+}: {
+  trips: TripListing[];
+  vehicleTypes?: VehicleOption[];
+  /** Vehicle type slug chosen before searching (home page card or search form). */
+  initialVehicle?: string;
+  routesByVehicle?: Record<string, RoutePair[]>;
+  date?: string;
+}) {
   const vehicleOptions = useMemo(() => {
+    if (vehicleTypes) return vehicleTypes.map(({ slug, name }) => ({ slug, name }));
     const seen = new Map<string, string>();
     trips.forEach((t) => seen.set(t.vehicleTypeSlug, t.vehicleTypeName));
     return [...seen].map(([slug, name]) => ({ slug, name }));
+  }, [trips, vehicleTypes]);
+  const tripsPerVehicle = useMemo(() => {
+    const counts = new Map<string, number>();
+    trips.forEach((t) => counts.set(t.vehicleTypeSlug, (counts.get(t.vehicleTypeSlug) ?? 0) + 1));
+    return counts;
   }, [trips]);
+
+  const [filters, setFilters] = useState<TripFilters>(() =>
+    initialVehicle && vehicleOptions.some((v) => v.slug === initialVehicle)
+      ? { ...DEFAULT_FILTERS, vehicleTypes: [initialVehicle] }
+      : DEFAULT_FILTERS,
+  );
+  const visible = useMemo(() => applyTripFilters(trips, filters), [trips, filters]);
+  const showVehicleChips = vehicleTypes ? vehicleOptions.length > 0 : vehicleOptions.length > 1;
   const timeOptions = useMemo(() => {
     const present = new Set(trips.map((t) => partOfDay(t.departureAt)));
     return PARTS_OF_DAY.filter((p) => present.has(p.id));
@@ -41,12 +74,14 @@ export function TripResults({ trips }: { trips: TripListing[] }) {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter trips">
-          {vehicleOptions.length > 1 &&
+          {showVehicleChips &&
             vehicleOptions.map((v) => (
               <Chip
                 key={v.slug}
                 pressed={filters.vehicleTypes.includes(v.slug)}
                 onClick={() => toggle("vehicleTypes", v.slug)}
+                muted={!tripsPerVehicle.has(v.slug)}
+                title={tripsPerVehicle.has(v.slug) ? undefined : "None on this route today"}
               >
                 {v.name}
               </Chip>
@@ -105,7 +140,13 @@ export function TripResults({ trips }: { trips: TripListing[] }) {
         </ul>
       ) : (
         <div className="card p-8 text-center">
-          <p className="font-medium">No trips match these filters.</p>
+          <NoMatches
+            trips={trips}
+            chosen={vehicleOptions.filter((v) => filters.vehicleTypes.includes(v.slug))}
+            tripsPerVehicle={tripsPerVehicle}
+            routesByVehicle={routesByVehicle}
+            date={date}
+          />
           <button
             type="button"
             onClick={() => setFilters(DEFAULT_FILTERS)}
@@ -119,15 +160,73 @@ export function TripResults({ trips }: { trips: TripListing[] }) {
   );
 }
 
+/** Why nothing matches. If the chosen vehicle types don't run on this route that day, say so and list routes that have them. */
+function NoMatches({
+  trips,
+  chosen,
+  tripsPerVehicle,
+  routesByVehicle,
+  date,
+}: {
+  trips: TripListing[];
+  chosen: VehicleOption[];
+  tripsPerVehicle: Map<string, number>;
+  routesByVehicle?: Record<string, RoutePair[]>;
+  date?: string;
+}) {
+  const missing = chosen.filter((v) => !tripsPerVehicle.has(v.slug));
+  if (chosen.length === 0 || missing.length < chosen.length || trips.length === 0) {
+    return <p className="font-medium">No trips match these filters.</p>;
+  }
+  const { origin, destination } = trips[0];
+  const names = missing.map((v) => v.name).join(" or ");
+  return (
+    <div className="space-y-4">
+      <p className="font-medium">
+        No {names} trips from {origin} to {destination} on this day.
+      </p>
+      {routesByVehicle &&
+        date &&
+        missing.map((v) => {
+          const elsewhere = (routesByVehicle[v.slug] ?? []).filter(
+            (r) => !(r.origin === origin && r.destination === destination),
+          );
+          if (elsewhere.length === 0) return null;
+          return (
+            <div key={v.slug} className="space-y-2">
+              <p className="text-sm text-mist-300">{v.name} runs on:</p>
+              <ul className="flex flex-wrap justify-center gap-2">
+                {elsewhere.map((r) => (
+                  <li key={`${r.origin}-${r.destination}`}>
+                    <Link
+                      href={searchHref({ from: r.origin, to: r.destination, date, vehicle: v.slug })}
+                      className="btn-ghost text-sm"
+                    >
+                      {r.origin} → {r.destination}
+                      <ArrowRightIcon className="size-3.5" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+    </div>
+  );
+}
+
 function Chip({
   pressed,
   onClick,
   title,
+  muted = false,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
   title?: string;
+  /** Nothing of this kind today: still selectable, but quieter. */
+  muted?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -139,7 +238,7 @@ function Chip({
       className={`rounded-full border px-3.5 py-1.5 text-sm transition duration-200 ${
         pressed
           ? "border-accent/70 bg-accent/15 text-accent shadow-[0_0_16px_-6px_var(--color-accent)]"
-          : "border-white/10 bg-white/[0.03] text-mist-300 hover:border-white/25 hover:text-mist-100"
+          : `border-white/10 bg-white/[0.03] hover:border-white/25 hover:text-mist-100 ${muted ? "text-mist-500 border-dashed" : "text-mist-300"}`
       }`}
     >
       {children}

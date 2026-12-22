@@ -4,7 +4,7 @@ import { AlertIcon, ArrowRightIcon, SwapIcon } from "@/components/icons";
 import { formatNaira } from "@/lib/money";
 import { dateStripStart, MAX_DAYS_AHEAD, parseSearchParams, searchHref, type ParsedSearch } from "@/lib/search";
 import { addDays, daysBetween, formatLongDate, formatShortDate, lagosDateString } from "@/lib/time";
-import { getRoutes, getTripDays, searchTrips } from "@/lib/trips";
+import { getRoutes, getRoutesByVehicleType, getTripDays, getVehicleTypes, searchTrips } from "@/lib/trips";
 import type { RouteSummary } from "@/lib/types";
 import { DateStrip } from "./date-strip";
 import { SearchForm } from "./search-form";
@@ -24,7 +24,7 @@ export async function SearchResults({
   const today = lagosDateString();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
   const parsed = parseSearchParams(raw, today);
-  const routes = await getRoutes();
+  const [routes, vehicleTypes] = await Promise.all([getRoutes(), getVehicleTypes()]);
 
   const form = (
     <div className="card p-3">
@@ -33,6 +33,7 @@ export async function SearchResults({
         routes={routes}
         today={today}
         maxDate={maxDate}
+        vehicleTypes={vehicleTypes}
         defaults={parsed.ok ? parsed.query : parsed.partial}
       />
     </div>
@@ -47,22 +48,23 @@ export async function SearchResults({
     );
   }
 
-  const { date } = parsed.query;
+  const { date, vehicle } = parsed.query;
   const route = routes.find((r) => sameCity(r.origin, parsed.query.from) && sameCity(r.destination, parsed.query.to));
   if (!route) {
     return (
       <div className="space-y-6">
         {form}
-        <NoRoute from={parsed.query.from} to={parsed.query.to} date={date} routes={routes} />
+        <NoRoute from={parsed.query.from} to={parsed.query.to} date={date} vehicle={vehicle} routes={routes} />
       </div>
     );
   }
 
   const stripStart = dateStripStart(date, today);
   const stripLength = Math.min(7, daysBetween(stripStart, maxDate) + 1);
-  const [trips, days] = await Promise.all([
+  const [trips, days, routesByVehicle] = await Promise.all([
     searchTrips(route.origin, route.destination, date),
     getTripDays(route.origin, route.destination, stripStart, stripLength),
+    getRoutesByVehicleType(),
   ]);
 
   return (
@@ -81,12 +83,18 @@ export async function SearchResults({
         </p>
       </header>
 
-      <DateStrip from={route.origin} to={route.destination} selected={date} today={today} maxDate={maxDate} days={days} />
+      <DateStrip from={route.origin} to={route.destination} vehicle={vehicle} selected={date} today={today} maxDate={maxDate} days={days} />
 
       {trips.length > 0 ? (
-        <TripResults trips={trips} />
+        <TripResults
+          trips={trips}
+          vehicleTypes={vehicleTypes}
+          initialVehicle={vehicle}
+          routesByVehicle={routesByVehicle}
+          date={date}
+        />
       ) : (
-        <NoTripsThatDay route={route} date={date} today={today} maxDate={maxDate} />
+        <NoTripsThatDay route={route} date={date} vehicle={vehicle} today={today} maxDate={maxDate} />
       )}
     </div>
   );
@@ -96,11 +104,13 @@ export async function SearchResults({
 async function NoTripsThatDay({
   route,
   date,
+  vehicle,
   today,
   maxDate,
 }: {
   route: RouteSummary;
   date: string;
+  vehicle?: string;
   today: string;
   maxDate: string;
 }) {
@@ -118,7 +128,7 @@ async function NoTripsThatDay({
       }
     >
       {next && (
-        <Link href={searchHref({ from: route.origin, to: route.destination, date: next.date })} className="btn-primary">
+        <Link href={searchHref({ from: route.origin, to: route.destination, date: next.date, vehicle })} className="btn-primary">
           Next available: {formatShortDate(next.date)}
           {next.minPriceNgn !== null && ` from ${formatNaira(next.minPriceNgn)}`}
           <ArrowRightIcon className="size-4" />
@@ -128,7 +138,19 @@ async function NoTripsThatDay({
   );
 }
 
-function NoRoute({ from, to, date, routes }: { from: string; to: string; date: string; routes: RouteSummary[] }) {
+function NoRoute({
+  from,
+  to,
+  date,
+  vehicle,
+  routes,
+}: {
+  from: string;
+  to: string;
+  date: string;
+  vehicle?: string;
+  routes: RouteSummary[];
+}) {
   const fromHere = routes.filter((r) => sameCity(r.origin, from));
   const reverse = routes.find((r) => sameCity(r.origin, to) && sameCity(r.destination, from));
   return (
@@ -142,12 +164,12 @@ function NoRoute({ from, to, date, routes }: { from: string; to: string; date: s
     >
       <div className="flex flex-wrap justify-center gap-2">
         {fromHere.map((r) => (
-          <Link key={r.id} href={searchHref({ from: r.origin, to: r.destination, date })} className="btn-ghost">
+          <Link key={r.id} href={searchHref({ from: r.origin, to: r.destination, date, vehicle })} className="btn-ghost">
             {r.origin} → {r.destination}
           </Link>
         ))}
         {reverse && fromHere.length === 0 && (
-          <Link href={searchHref({ from: reverse.origin, to: reverse.destination, date })} className="btn-ghost">
+          <Link href={searchHref({ from: reverse.origin, to: reverse.destination, date, vehicle })} className="btn-ghost">
             <SwapIcon className="size-4 rotate-90" />
             {reverse.origin} → {reverse.destination}
           </Link>

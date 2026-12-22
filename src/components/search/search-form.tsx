@@ -1,25 +1,32 @@
 "use client";
 
 import Form from "next/form";
-import { useId, useMemo, useState } from "react";
-import { ArrowRightIcon, CalendarIcon, PinIcon, SearchIcon, SwapIcon } from "@/components/icons";
+import { useCallback, useId, useMemo, useState } from "react";
+import { ArrowRightIcon, CalendarIcon, PinIcon, SearchIcon, SeatIcon, SwapIcon } from "@/components/icons";
+import { useVehicleChoiceListener } from "@/lib/use-vehicle-choice";
+import { announceVehicleChoice } from "@/lib/vehicle-choice";
 
 type RoutePair = { origin: string; destination: string };
+type VehicleOption = { slug: string; name: string };
 
 type Props = {
   routes: RoutePair[];
   today: string; // YYYY-MM-DD, Lagos
   maxDate: string;
-  defaults: { from?: string; to?: string; date?: string };
+  vehicleTypes: VehicleOption[];
+  defaults: { from?: string; to?: string; date?: string; vehicle?: string };
   variant?: "hero" | "compact";
+  /** Fixed id for the vehicle field, so the home page ride cards can scroll to it. */
+  vehicleFieldId?: string;
 };
 
 /**
- * Origin, destination, and date. Submits as a plain GET to /search, so it works
+ * Origin, destination, date, and an optional vehicle type. Submits as a plain GET to /search, so it works
  * before JavaScript loads; with JavaScript, Next's <Form> navigates client-side.
  */
-export function SearchForm({ routes, today, maxDate, defaults, variant = "hero" }: Props) {
-  const ids = { from: useId(), to: useId(), date: useId() };
+export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, variant = "hero", vehicleFieldId }: Props) {
+  const generatedVehicleId = useId();
+  const ids = { from: useId(), to: useId(), date: useId(), vehicle: vehicleFieldId ?? generatedVehicleId };
   const origins = useMemo(() => [...new Set(routes.map((r) => r.origin))].sort(), [routes]);
   const destinationsFrom = (origin: string) =>
     [...new Set(routes.filter((r) => r.origin === origin).map((r) => r.destination))].sort();
@@ -29,6 +36,21 @@ export function SearchForm({ routes, today, maxDate, defaults, variant = "hero" 
     defaults.to && from && destinationsFrom(from).includes(defaults.to) ? defaults.to : "",
   );
   const [date, setDate] = useState(defaults.date ?? today);
+  const [vehicle, setVehicle] = useState(() =>
+    defaults.vehicle && vehicleTypes.some((v) => v.slug === defaults.vehicle) ? defaults.vehicle : "",
+  );
+
+  // A ride card on the home page picked a vehicle.
+  const onCardChoice = useCallback(
+    (slug: string) => setVehicle(vehicleTypes.some((v) => v.slug === slug) ? slug : ""),
+    [vehicleTypes],
+  );
+  useVehicleChoiceListener(onCardChoice);
+
+  function changeVehicle(next: string) {
+    setVehicle(next);
+    announceVehicleChoice(next);
+  }
 
   const destinations = from ? destinationsFrom(from) : [];
   const canSwap = Boolean(from && to);
@@ -52,8 +74,8 @@ export function SearchForm({ routes, today, maxDate, defaults, variant = "hero" 
       action="/search"
       className={
         compact
-          ? "grid gap-2 sm:grid-cols-[1fr_auto_1fr_minmax(10rem,0.8fr)_auto] sm:items-center"
-          : "grid gap-3 md:grid-cols-[1fr_auto_1fr_minmax(11rem,0.8fr)_auto] md:items-center"
+          ? "grid gap-2 lg:grid-cols-[1fr_auto_1fr_minmax(11.5rem,0.8fr)_minmax(10rem,0.8fr)_auto] lg:items-center"
+          : "grid gap-3 lg:grid-cols-[1fr_auto_1fr_minmax(12rem,0.85fr)_minmax(10.5rem,0.85fr)_auto] lg:items-center"
       }
       aria-label="Search trips"
     >
@@ -82,9 +104,9 @@ export function SearchForm({ routes, today, maxDate, defaults, variant = "hero" 
         onClick={swap}
         disabled={!canSwap}
         aria-label="Swap origin and destination"
-        className="mx-auto -my-3 grid size-10 place-items-center rounded-full border border-white/10 bg-ink-800 text-mist-300 transition hover:border-accent/60 hover:text-accent disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-mist-300 md:my-0 motion-safe:hover:rotate-180 motion-safe:duration-500"
+        className="mx-auto -my-3 grid size-10 place-items-center rounded-full border border-white/10 bg-ink-800 text-mist-300 transition hover:border-accent/60 hover:text-accent disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-mist-300 lg:my-0 motion-safe:hover:rotate-180 motion-safe:duration-500"
       >
-        <SwapIcon className="size-4 md:rotate-90" />
+        <SwapIcon className="size-4 lg:rotate-90" />
       </button>
 
       <FieldShell label="To" htmlFor={ids.to} icon={<PinIcon className="size-4" />}>
@@ -120,6 +142,23 @@ export function SearchForm({ routes, today, maxDate, defaults, variant = "hero" 
           onChange={(e) => setDate(e.target.value)}
           className="field pl-10 [color-scheme:dark]"
         />
+      </FieldShell>
+
+      <FieldShell label="Vehicle" htmlFor={ids.vehicle} icon={<SeatIcon className="size-4" />}>
+        <select
+          id={ids.vehicle}
+          name="vehicle"
+          value={vehicle}
+          onChange={(e) => changeVehicle(e.target.value)}
+          className="field pl-10"
+        >
+          <option value="">Any vehicle</option>
+          {vehicleTypes.map((v) => (
+            <option key={v.slug} value={v.slug}>
+              {v.name}
+            </option>
+          ))}
+        </select>
       </FieldShell>
 
       <button type="submit" className={`btn-primary ${compact ? "h-12" : "h-14 px-6 text-base"}`} disabled={!from || !to}>

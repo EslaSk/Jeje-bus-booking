@@ -51,6 +51,39 @@ export const getVehicleTypes = cache(async (): Promise<VehicleTypeSummary[]> => 
   }));
 });
 
+export type RoutePair = { origin: string; destination: string };
+
+/**
+ * For each vehicle type slug, the routes it runs on in the coming days. Used to
+ * point passengers to a route that has the vehicle they want.
+ * Call after `await io()`: it reads the current time.
+ */
+export async function getRoutesByVehicleType(): Promise<Record<string, RoutePair[]>> {
+  const { data, error } = await createPublicClient()
+    .from("trips")
+    .select("routes!inner(origin, destination), vehicles!inner(vehicle_types!inner(slug))")
+    .gte("departure_at", new Date().toISOString())
+    .limit(5000);
+  if (error) throw new DataError("routes by vehicle", error);
+  const rows = data as unknown as {
+    routes: RoutePair;
+    vehicles: { vehicle_types: { slug: string } };
+  }[];
+  const bySlug = new Map<string, Map<string, RoutePair>>();
+  for (const row of rows) {
+    const slug = row.vehicles.vehicle_types.slug;
+    const key = `${row.routes.origin}→${row.routes.destination}`;
+    if (!bySlug.has(slug)) bySlug.set(slug, new Map());
+    bySlug.get(slug)!.set(key, { origin: row.routes.origin, destination: row.routes.destination });
+  }
+  return Object.fromEntries(
+    [...bySlug].map(([slug, routes]) => [
+      slug,
+      [...routes.values()].sort((a, b) => a.origin.localeCompare(b.origin) || a.destination.localeCompare(b.destination)),
+    ]),
+  );
+}
+
 export async function searchTrips(from: string, to: string, date: string): Promise<TripListing[]> {
   const { data, error } = await createPublicClient().rpc("search_trips", {
     p_origin: from,

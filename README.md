@@ -15,8 +15,10 @@ Built as a portfolio project. Payments are simulated and no money moves.
 
 **Passengers** (no account needed)
 
-- Search by route and date, with a seven-day strip of fares, time-of-day
-  filters, and sorting.
+- Search by route, date, and vehicle type, with a seven-day strip of fares,
+  vehicle and time-of-day filters, and sorting. Pick a vehicle straight from its
+  card on the home page; if it does not run on your route, the results list the
+  routes that have it.
 - Seat maps drawn from each vehicle type's layout data: the 18-seat Toyota
   Hiace, the 7-seat Toyota Sienna, and the 50-seat coach. They work with a
   keyboard and a screen reader, and on a phone.

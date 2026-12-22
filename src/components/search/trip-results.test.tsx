@@ -79,6 +79,53 @@ describe("TripResults", () => {
     expect(screen.getAllByRole("article")).toHaveLength(3);
   });
 
+  const allTypes = [
+    { slug: "minibus", name: "Standard minibus" },
+    { slug: "comfort", name: "Comfort ride" },
+    { slug: "coach", name: "Long-distance coach" },
+  ];
+
+  it("shows every vehicle type as a chip when given the full list, even with one type running", () => {
+    const coachOnly = [trip({ tripId: "c1", vehicleTypeSlug: "coach", vehicleTypeName: "Long-distance coach" })];
+    render(<TripResults trips={coachOnly} vehicleTypes={allTypes} />);
+    for (const t of allTypes) expect(screen.getByRole("button", { name: t.name })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Comfort ride" })).toHaveAttribute("title", "None on this route today");
+  });
+
+  it("starts filtered to the vehicle chosen before searching", () => {
+    render(<TripResults trips={trips} vehicleTypes={allTypes} initialVehicle="comfort" />);
+    expect(screen.getByRole("button", { name: "Comfort ride" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("ignores an unknown initial vehicle", () => {
+    render(<TripResults trips={trips} vehicleTypes={allTypes} initialVehicle="hovercraft" />);
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  it("explains when the chosen vehicle doesn't run here and links to routes that have it", () => {
+    render(
+      <TripResults
+        trips={trips}
+        vehicleTypes={allTypes}
+        initialVehicle="coach"
+        date="2026-12-24"
+        routesByVehicle={{
+          coach: [
+            { origin: "Abuja", destination: "Lagos" },
+            { origin: "Lagos", destination: "Ibadan" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByText("No Long-distance coach trips from Lagos to Ibadan on this day.")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Abuja → Lagos/ });
+    expect(link).toHaveAttribute("href", "/search?from=Abuja&to=Lagos&date=2026-12-24&vehicle=coach");
+    // the current route is not suggested to itself
+    expect(screen.queryByRole("link", { name: /Lagos → Ibadan/ })).not.toBeInTheDocument();
+  });
+
   it("links each bookable trip to its seat page with a descriptive label", () => {
     render(<TripResults trips={trips} />);
     expect(
