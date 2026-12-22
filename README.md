@@ -60,13 +60,14 @@ Library · Playwright
 Free-to-use photos from Pexels, saved in `public/images/` and served through
 Next.js image optimisation:
 
-- Home hero: [Aso Rock and roadway, Abuja](https://www.pexels.com/photo/aso-rock-and-urban-roadway-in-abuja-nigeria-31775644/)
+- Home hero: [Highway light trails at night](https://www.pexels.com/photo/dynamic-highway-light-trails-at-night-30195133/)
 - Standard minibus: [Toyota HiAce](https://www.pexels.com/photo/custom-toyota-hiace-minivan-on-the-street-19548262/)
 - Comfort ride: [Toyota Sienna](https://www.pexels.com/photo/car-near-wooden-house-at-night-12689694/)
 - Long-distance coach: [White coach on a highway](https://www.pexels.com/photo/busy-highway-with-white-passenger-bus-in-eswatini-36972862/)
 
 To swap a vehicle photo, replace the file in `public/images/vehicles/` and
-adjust its alt text and crop in `src/lib/vehicle-photos.ts`.
+adjust its alt text and crop in `src/lib/vehicle-photos.ts`. The cards tint every
+photo blue-teal (in `src/components/home/ride-types.tsx`) so they match the theme.
 
 ## Local setup
 

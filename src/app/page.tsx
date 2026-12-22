@@ -9,22 +9,22 @@ export default function HomePage() {
   return (
     <main id="main">
       <section className="relative isolate overflow-hidden" aria-labelledby="hero-title">
-        {/* Decorative backdrop: Aso Rock and the road into Abuja, darkened so text stays readable. */}
+        {/* Decorative backdrop: highway light trails at night, darkened so text stays readable. */}
         <Image
-          src="/images/hero-abuja.jpg"
+          src="/images/hero-night-road.jpg"
           alt=""
           fill
           priority
           sizes="100vw"
-          className="-z-20 object-cover object-[50%_58%]"
+          className="-z-20 object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-ink-950/70 sm:hidden"
+          className="absolute inset-0 -z-10 bg-ink-950/75 sm:hidden"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(90deg,rgb(4_6_12/0.9)_0%,rgb(4_6_12/0.6)_45%,rgb(4_6_12/0.15)_100%)]"
+          className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(90deg,rgb(4_6_12/0.92)_0%,rgb(4_6_12/0.7)_45%,rgb(4_6_12/0.25)_100%)]"
         />
         <div
           aria-hidden="true"

@@ -16,15 +16,18 @@ export async function RideTypes() {
         return (
           <li key={t.slug} className="card relative overflow-hidden">
             {photo && (
-              <div className="relative aspect-[16/9] overflow-hidden border-b border-white/5">
+              <div className="relative isolate aspect-[16/9] overflow-hidden border-b border-white/5 bg-ink-900">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
                   fill
                   sizes="(min-width: 1152px) 368px, (min-width: 768px) 33vw, 100vw"
-                  className="object-cover"
+                  className="object-cover brightness-115 contrast-115 grayscale"
                   style={{ objectPosition: photo.position }}
                 />
+                {/* Tint: navy shadows plus a mint wash, so every photo matches the site's palette. */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#6f8be0] mix-blend-multiply" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-accent/30 mix-blend-color" />
                 {/* fade the photo into the card so the dark theme carries through */}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-850 via-ink-850/10 to-transparent" />
               </div>
