@@ -213,7 +213,8 @@ in a new Supabase project. Then, from this folder:
 ```bash
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
-npx supabase db push --include-seed   # migrations, then the demo data
+npx supabase db push --remote --dry-run        # lists the migrations, changes nothing
+npx supabase db push --remote --include-seed  # migrations, then the demo data
 ```
 
 With pg_cron on, the migrations schedule two jobs themselves:
