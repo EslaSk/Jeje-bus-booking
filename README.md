@@ -67,7 +67,8 @@ Next.js image optimisation:
 - Comfort ride: [Toyota Sienna](https://www.pexels.com/photo/car-near-wooden-house-at-night-12689694/)
 - Long-distance coach: [White coach on a highway](https://www.pexels.com/photo/busy-highway-with-white-passenger-bus-in-eswatini-36972862/)
 - Loading intro video: [White van passing colonial buildings](https://www.pexels.com/video/white-van-passing-colonial-buildings-in-street-scene-28835675/)
-  (a Toyota HiAce; `public/intro/`, 540p for phones and 720p for larger screens).
+  (a Toyota HiAce, trimmed to 3 seconds and re-encoded for fast start; `public/intro/`,
+  540p for phones and 720p for larger screens, under 250 KB each).
   It plays once per browser tab, never with reduced motion, and is not
   downloaded at all when the intro is skipped.
 

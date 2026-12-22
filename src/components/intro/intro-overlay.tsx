@@ -28,7 +28,7 @@ const MAX_WAIT_MS = 4500;
 const EXIT_MS = 950;
 
 /**
- * Real-footage intro: a Toyota HiAce drives across the screen behind the Jeje
+ * Real-footage intro (a 3-second clip): a Toyota HiAce drives across the screen behind the Jeje
  * name while the page loads, then the overlay fades into the page. Any key,
  * click, or tap skips it at once. The page underneath is fully rendered the
  * whole time.
