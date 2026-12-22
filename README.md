@@ -7,6 +7,8 @@ the timetable and see who is on every trip.
 
 Built as a portfolio project. Payments are simulated and no money moves.
 
+**Live demo:** [jejebus.vercel.app](https://jejebus.vercel.app)
+
 ![Seat map on a 50-seat coach](docs/screenshots/03-seat-map.png)
 
 ## Features
