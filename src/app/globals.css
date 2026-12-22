@@ -239,32 +239,33 @@ html[data-intro="exit"] .intro {
 
 /* Safety net: if scripts fail, the overlay still gets out of the way. */
 html[data-intro="on"] .intro {
-  animation: intro-failsafe 0.4s ease-out 8s forwards;
+  animation: intro-failsafe 0.4s ease-out 10s forwards;
 }
 
+/* One 1.2 s crossfade: the intro fades out while the page fades in (same timing below). */
 html[data-intro="exit"] .intro {
   pointer-events: none;
-  animation: intro-fade-out 0.55s ease-in 0.35s forwards;
+  animation: intro-fade-out 1.2s ease-in-out forwards;
 }
 
 /* The footage eases forward a touch as it fades, like pulling away. */
 html[data-intro="exit"] .intro-video {
-  animation: intro-video-exit 0.9s ease-in forwards;
+  animation: intro-video-exit 1.2s ease-in-out forwards;
 }
 
 html[data-intro="exit"] .intro-skip {
   opacity: 0;
 }
 
-/* The page behind the intro settles in as the bus leaves. */
+/* The page behind the intro settles in as the minibus leaves, in step with the fade above. */
 html[data-intro="on"] #app-shell {
   opacity: 0;
   transform: scale(0.985);
 }
 #app-shell {
   transition:
-    opacity 0.6s ease-out,
-    transform 0.6s var(--ease-out-soft);
+    opacity 1.2s ease-in-out,
+    transform 1.2s var(--ease-out-soft);
 }
 
 @keyframes intro-video-exit {

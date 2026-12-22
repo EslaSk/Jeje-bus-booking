@@ -10,25 +10,27 @@ import { useEffect } from "react";
 export const INTRO_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(sessionStorage.getItem('jeje:intro-seen'))return;sessionStorage.setItem('jeje:intro-seen','1');d.setAttribute('data-intro','on');}catch(e){}})();`;
 
 const VIDEO_ID = "intro-video";
+/** Slightly slowed footage: the crossing takes about 3.7 s instead of 2.8 s. */
+const PLAYBACK_RATE = 0.75;
 
 /**
  * Starts the clip as soon as the HTML is parsed, before React hydrates, but only
  * when the intro is on. The video has preload="none" and no poster in the markup,
  * so visitors who don't see the intro never download it.
  */
-const VIDEO_START_SCRIPT = `(function(){try{if(document.documentElement.dataset.intro!=='on')return;var v=document.getElementById('${VIDEO_ID}');if(!v)return;v.poster='/intro/hiace-poster.jpg';v.preload='auto';var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}})();`;
+const VIDEO_START_SCRIPT = `(function(){try{if(document.documentElement.dataset.intro!=='on')return;var v=document.getElementById('${VIDEO_ID}');if(!v)return;v.poster='/intro/hiace-poster.jpg';v.preload='auto';v.defaultPlaybackRate=${PLAYBACK_RATE};v.playbackRate=${PLAYBACK_RATE};var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}})();`;
 
 /** Shortest time the intro stays up, so the minibus can be seen driving. */
-const MIN_VISIBLE_MS = 1600;
-/** The HiAce has crossed the frame by this point in the clip (seconds). */
-const CROSSING_DONE_S = 2.8;
+const MIN_VISIBLE_MS = 2600;
+/** The HiAce's tail has left the right edge of the frame by this point (clip seconds, before slowing). */
+const CROSSING_DONE_S = 3.25;
 /** Never hold the page longer than this, even if the video is slow to arrive. */
-const MAX_WAIT_MS = 4500;
-/** Matches the exit animation in globals.css (overlay fades). */
-const EXIT_MS = 950;
+const MAX_WAIT_MS = 7500;
+/** Matches the 1.2 s crossfade in globals.css, plus a little slack. */
+const EXIT_MS = 1300;
 
 /**
- * Real-footage intro (a 3-second clip): a Toyota HiAce drives across the screen behind the Jeje
+ * Real-footage intro (a 3.6-second clip, played at 0.75x): a Toyota HiAce drives across the screen behind the Jeje
  * name while the page loads, then the overlay fades into the page. Any key,
  * click, or tap skips it at once. The page underneath is fully rendered the
  * whole time.
