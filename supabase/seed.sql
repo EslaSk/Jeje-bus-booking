@@ -113,6 +113,8 @@ from (values
   ('minibus', 'Hiace 06',  'ENU-741HF', false),
   ('minibus', 'Hiace 07',  'ENU-826HG', false),
   ('minibus', 'Hiace 08',  'PHC-935HH', false),
+  ('minibus', 'Hiace 09',  'ABJ-772HK', false),
+  ('minibus', 'Hiace 10',  'KJA-883HL', false),
   ('comfort', 'Sienna 01', 'KJA-118SA', false),
   ('comfort', 'Sienna 02', 'IBD-227SB', false),
   ('comfort', 'Sienna 03', 'ABJ-336SC', false),
@@ -135,16 +137,19 @@ join public.vehicle_types vt on vt.slug = v.type_slug;
 -- -----------------------------------------------------------------------------
 -- Trips: a daily timetable for the next 21 days (Lagos dates and times).
 -- Long routes (Abuja to Lagos, Kano, Port Harcourt; Kano to Lagos) run the
--- 50-seat coach. Shorter routes run the Hiace and the Sienna.
+-- 50-seat coach; Abuja <-> Lagos also has a cheaper daily Hiace. Shorter routes
+-- run the Hiace and the Sienna.
 -- Each slot has its own vehicle and its own price per seat (whole naira).
 -- -----------------------------------------------------------------------------
 
 insert into private.demo_timetable (origin, destination, plate_number, depart_local, price_ngn) values
-  -- Abuja <-> Lagos: long haul, coach (day and night)
+  -- Abuja <-> Lagos: long haul, coach (day and night) plus a budget Hiace
   ('Abuja',         'Lagos',         'ABJ-501CA', time '06:00', 18500),
   ('Abuja',         'Lagos',         'ABJ-602CB', time '18:00', 19500),
+  ('Abuja',         'Lagos',         'ABJ-772HK', time '07:30', 14000),
   ('Lagos',         'Abuja',         'KJA-703CC', time '06:00', 18500),
   ('Lagos',         'Abuja',         'KJA-804CD', time '18:00', 19500),
+  ('Lagos',         'Abuja',         'KJA-883HL', time '07:30', 14000),
   -- Abuja <-> Kano: coach
   ('Abuja',         'Kano',          'ABJ-905CE', time '07:00',  8000),
   ('Abuja',         'Kano',          'ABJ-116CF', time '13:00',  8000),
