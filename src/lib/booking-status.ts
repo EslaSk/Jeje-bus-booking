@@ -4,15 +4,17 @@
  *
  *   held ──payment succeeded──▶ paid
  *     └───hold ran out / released──▶ expired
+ *   paid ──passenger cancelled (mock refund)──▶ cancelled
  *
- * paid and expired are final.
+ * expired and cancelled are final.
  */
-export type BookingStatus = "held" | "paid" | "expired";
+export type BookingStatus = "held" | "paid" | "expired" | "cancelled";
 
 const ALLOWED: Record<BookingStatus, readonly BookingStatus[]> = {
   held: ["paid", "expired"],
-  paid: [],
+  paid: ["cancelled"],
   expired: [],
+  cancelled: [],
 };
 
 export function canTransition(from: BookingStatus, to: BookingStatus): boolean {

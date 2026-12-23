@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { E2E_PASSENGER } from "./passenger";
 
 export const TEST_CARD_SUCCESS = "4111 1111 1111 1111";
 export const TEST_CARD_DECLINED = "4000 0000 0000 0002";
@@ -39,9 +40,29 @@ export async function pickSeats(page: Page, count: number): Promise<string[]> {
   return seats;
 }
 
-/** From a seat selection: hold, fill passenger details, and open the payment page. */
+/** Signs the test passenger in on the sign-in page the seat map sent us to; we come back with the seats still picked. */
+export async function signInAsPassenger(page: Page) {
+  await page.waitForURL(/\/sign-in\?next=/);
+  await page.getByLabel("Email").fill(E2E_PASSENGER.email);
+  await page.getByLabel("Password").fill(E2E_PASSENGER.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL(/\/trips\/[^/?]+\?seats=/);
+  await expect(page.getByTestId("seats-restored")).toContainText("We kept your");
+}
+
+/**
+ * From a seat selection: Continue. A signed-out visitor is sent to sign in
+ * first and comes back with the same seats. Then hold, fill passenger
+ * details, and open the payment page.
+ */
 export async function holdAndGoToPayment(page: Page) {
-  await page.getByRole("button", { name: /^Continue$/ }).filter({ visible: true }).first().click();
+  const proceed = () => page.getByRole("button", { name: /^Continue$/ }).filter({ visible: true }).first().click();
+  await proceed();
+  await page.waitForURL(/\/(book\/JJ-[A-Z0-9]{6}|sign-in\?)/);
+  if (page.url().includes("/sign-in")) {
+    await signInAsPassenger(page);
+    await proceed();
+  }
   await page.waitForURL(/\/book\/JJ-[A-Z0-9]{6}$/);
   const reference = page.url().split("/").pop()!;
 

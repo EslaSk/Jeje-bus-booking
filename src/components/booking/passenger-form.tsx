@@ -11,8 +11,14 @@ import {
   type PassengerInput,
 } from "@/lib/passenger";
 
+type Traveller = { label: string; name: string; phone: string; email: string };
+
 type Props = {
   initial: { name: string | null; phone: string | null; email: string | null };
+  /** One-tap fills: the signed-in passenger and their saved travellers. */
+  quickFill?: Traveller[];
+  /** Used when the hold has no details yet (the signed-in passenger's own details). */
+  prefill?: { name: string; phone: string; email: string };
 };
 
 type Status = { kind: "idle" } | { kind: "saved" } | { kind: "error"; message: string };
@@ -21,12 +27,15 @@ type Status = { kind: "idle" } | { kind: "saved" } | { kind: "error"; message: s
  * Name, +234 phone, and email for the booking. Checks fields as you leave
  * them, then saves to the hold on the server (which checks them again).
  */
-export function PassengerForm({ initial }: Props) {
+export function PassengerForm({ initial, quickFill = [], prefill }: Props) {
   const formId = useId();
-  const [values, setValues] = useState<PassengerInput>({
-    name: initial.name ?? "",
-    phone: initial.phone ? formatNigerianPhone(initial.phone) : "",
-    email: initial.email ?? "",
+  const [values, setValues] = useState<PassengerInput>(() => {
+    const start = initial.name || initial.phone || initial.email ? initial : (prefill ?? initial);
+    return {
+      name: start.name ?? "",
+      phone: start.phone ? formatNigerianPhone(start.phone) : "",
+      email: start.email ?? "",
+    };
   });
   const [touched, setTouched] = useState<Partial<Record<PassengerField, boolean>>>({});
   const [serverErrors, setServerErrors] = useState<PassengerErrors>({});
@@ -42,6 +51,13 @@ export function PassengerForm({ initial }: Props) {
   function update(field: PassengerField, value: string) {
     setValues((v) => ({ ...v, [field]: value }));
     setServerErrors((e) => ({ ...e, [field]: undefined }));
+    if (status.kind !== "idle") setStatus({ kind: "idle" });
+  }
+
+  function fill(t: Traveller) {
+    setValues({ name: t.name, phone: formatNigerianPhone(t.phone), email: t.email });
+    setServerErrors({});
+    setTouched({});
     if (status.kind !== "idle") setStatus({ kind: "idle" });
   }
 
@@ -72,6 +88,22 @@ export function PassengerForm({ initial }: Props) {
       <p id={`${formId}-help`} className="text-sm text-mist-400">
         This name goes on every ticket. We use the phone number and email only for this trip.
       </p>
+
+      {quickFill.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Fill in from your account">
+          <span className="text-xs text-mist-500">Who&apos;s travelling?</span>
+          {quickFill.map((t) => (
+            <button
+              key={t.label + t.phone}
+              type="button"
+              onClick={() => fill(t)}
+              className="rounded-full border border-white/10 px-3 py-1 text-sm text-mist-200 transition hover:border-accent/50 hover:text-accent"
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <Field
         id={`${formId}-name`}

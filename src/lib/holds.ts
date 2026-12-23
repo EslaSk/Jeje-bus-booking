@@ -52,6 +52,8 @@ export type HoldError =
   | { kind: "trip_not_found" }
   | { kind: "invalid"; detail: string }
   | { kind: "hold_not_active" }
+  | { kind: "sign_in_required" }
+  | { kind: "profile_incomplete" }
   | { kind: "unknown"; detail: string };
 
 /** Turns a database error message such as "SEAT_TAKEN:4B,4C" into a typed error. */
@@ -68,6 +70,10 @@ export function parseHoldError(message: string): HoldError {
       return { kind: "trip_not_found" };
     case "HOLD_NOT_ACTIVE":
       return { kind: "hold_not_active" };
+    case "SIGN_IN_REQUIRED":
+      return { kind: "sign_in_required" };
+    case "PROFILE_INCOMPLETE":
+      return { kind: "profile_incomplete" };
     case "NO_SEATS":
     case "TOO_MANY_SEATS":
     case "BAD_SEAT":

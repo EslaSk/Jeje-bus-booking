@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { holdSeats } from "@/app/book/actions";
 import { AlertIcon, ArrowRightIcon } from "@/components/icons";
+import { PROFILE, SIGN_IN, tripWithSeats, withNext } from "@/lib/auth/paths";
 import { HOLD_MINUTES, seatTakenMessage } from "@/lib/holds";
 import { formatNaira } from "@/lib/money";
 import { calculateTotal } from "@/lib/pricing";
@@ -32,6 +33,10 @@ type Props = {
   occupied: { seatNumber: string; status: OccupiedStatus }[];
   pricePerSeatNgn: number;
   vehicleName: string;
+  /** Seats chosen before signing in, brought back by ?seats= (only free ones are kept). */
+  initialSeats?: string[];
+  /** Booking needs an account; signed-out visitors are told before they press Continue. */
+  signedIn?: boolean;
 };
 
 export function SeatPicker({
@@ -42,11 +47,19 @@ export function SeatPicker({
   occupied: occupiedList,
   pricePerSeatNgn,
   vehicleName,
+  initialSeats = [],
+  signedIn = true,
 }: Props) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [holding, startHolding] = useTransition();
-  const [picked, setPicked] = useState<string[]>(ownHold?.seats ?? []);
+  const [picked, setPicked] = useState<string[]>(() => {
+    if (ownHold?.seats.length) return ownHold.seats;
+    const taken = new Set(occupiedList.map((o) => o.seatNumber));
+    const valid = new Set(listSeats(layout).map((s) => s.seatNumber));
+    return initialSeats.filter((s) => valid.has(s) && !taken.has(s)).slice(0, MAX_SEATS_PER_BOOKING);
+  });
+  const [restored] = useState(() => (ownHold?.seats.length ? null : initialSeats.length ? initialSeats : null));
   const [holdError, setHoldError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -110,6 +123,14 @@ export function SeatPicker({
         return;
       }
       const { error } = result;
+      if (error.kind === "sign_in_required") {
+        router.push(withNext(SIGN_IN, tripWithSeats(tripId, selected)));
+        return;
+      }
+      if (error.kind === "profile_incomplete") {
+        router.push(withNext(PROFILE, tripWithSeats(tripId, selected)));
+        return;
+      }
       let message: string;
       if (error.kind === "seat_taken") {
         message = `${seatTakenMessage(error.seats)} Please choose another seat.`;
@@ -155,6 +176,14 @@ export function SeatPicker({
         <div className="mt-4">
           <SeatLegend counts={counts} />
         </div>
+
+        {restored && (
+          <p role="status" className="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm text-mist-100" data-testid="seats-restored">
+            {selected.length > 0
+              ? `Welcome back. We kept your ${selected.length === 1 ? "seat" : "seats"} ${selected.join(", ")} selected. Press Continue to hold ${selected.length === 1 ? "it" : "them"}.`
+              : "Welcome back. The seats you picked were taken while you signed in, so please choose again."}
+          </p>
+        )}
 
         {holdError && (
           <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border border-held/40 bg-held/10 p-3 text-sm text-held">
@@ -287,7 +316,9 @@ export function SeatPicker({
           <p className="mt-2 text-center text-xs text-mist-500">
             {selected.length === 0
               ? "Select at least one seat to continue."
-              : `We hold your seats for ${HOLD_MINUTES} minutes while you add passenger details.`}
+              : signedIn
+                ? `We hold your seats for ${HOLD_MINUTES} minutes while you add passenger details.`
+                : "Next, sign in or create a free account. Your seats stay selected."}
           </p>
         </div>
       </aside>

@@ -4,14 +4,16 @@ import type { BookingStatus } from "./booking-status";
 import { isReferenceCode } from "./codes";
 import type { PaymentMethod } from "./payments/types";
 import { createPublicClient } from "./supabase/public";
+import { createClient } from "./supabase/server";
 import { isUuid } from "./trips";
 
 /**
  * Seat holds and bookings, read through security-definer database functions.
  *
- * Passengers do not sign in. The booking id returned by create_hold works as
- * a private key to that booking: it lives only in an httpOnly cookie on the
- * passenger's device and is never put in a URL or shown on screen.
+ * The booking id returned by create_hold works as a private key to that
+ * booking: it lives only in an httpOnly cookie on the passenger's device and is
+ * never put in a URL or shown on screen. Signed-in passengers can also open
+ * any booking on their own account (row-level security checks the owner).
  */
 export const HOLD_COOKIE = "jeje_hold";
 
@@ -40,6 +42,12 @@ export type Booking = {
   paymentMethod: PaymentMethod | null;
   paymentReference: string | null;
   amountPaidNgn: number | null;
+  /** The passenger account that made it (null for older bookings). */
+  passengerId: string | null;
+  cancelledAt: string | null;
+  refundNgn: number | null;
+  /** Seats a cancelled booking had; its tickets are released. */
+  cancelledSeats: string[];
   trip: {
     id: string;
     departureAt: string;
@@ -68,6 +76,10 @@ type BookingRow = {
   payment_method?: PaymentMethod | null;
   payment_reference?: string | null;
   amount_paid_ngn?: number | null;
+  passenger_id?: string | null;
+  cancelled_at?: string | null;
+  refund_ngn?: number | null;
+  cancelled_seats?: string[] | null;
   trip: {
     id: string;
     departure_at: string;
@@ -97,6 +109,10 @@ export function toBooking(row: BookingRow): Booking {
     paymentMethod: row.payment_method ?? null,
     paymentReference: row.payment_reference ?? null,
     amountPaidNgn: row.amount_paid_ngn ?? null,
+    passengerId: row.passenger_id ?? null,
+    cancelledAt: row.cancelled_at ?? null,
+    refundNgn: row.refund_ngn ?? null,
+    cancelledSeats: row.cancelled_seats ?? [],
     trip: {
       id: row.trip.id,
       departureAt: row.trip.departure_at,
@@ -168,7 +184,95 @@ export async function getAccessibleBooking(reference: string): Promise<Booking |
   const fromAccess = (await readAccessCookie()).find((e) => e.reference === reference);
   const holdId = await readHoldCookie();
   const id = fromAccess?.bookingId ?? holdId;
-  if (!id) return null;
-  const booking = await getBooking(id);
-  return booking && booking.reference === reference ? booking : null;
+  if (id) {
+    const booking = await getBooking(id);
+    if (booking && booking.reference === reference) return booking;
+  }
+  // Not on this device: it may still be on the signed-in passenger's account.
+  const ownId = await findOwnBookingId(reference);
+  return ownId ? getBooking(ownId) : null;
+}
+
+/** The id of a booking on the signed-in passenger's account (RLS: own bookings only). */
+async function findOwnBookingId(reference: string): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id")
+    .eq("reference_code", reference)
+    .eq("passenger_id", user.id)
+    .maybeSingle<{ id: string }>();
+  if (error) {
+    console.error("own booking lookup failed:", error.message);
+    return null;
+  }
+  return data?.id ?? null;
+}
+
+export type AccountBooking = {
+  bookingId: string;
+  reference: string;
+  status: BookingStatus;
+  amountPaidNgn: number | null;
+  refundNgn: number | null;
+  seats: string[];
+  departureAt: string;
+  origin: string;
+  destination: string;
+  originTerminal: string;
+  vehicleTypeSlug: string;
+  vehicleTypeName: string;
+};
+
+type AccountRow = {
+  id: string;
+  reference_code: string;
+  status: BookingStatus;
+  amount_paid_ngn: number | null;
+  refund_ngn: number | null;
+  cancelled_seats: string[] | null;
+  tickets: { seat_number: string }[];
+  trips: {
+    departure_at: string;
+    routes: { origin: string; destination: string; origin_terminal: string };
+    vehicles: { vehicle_types: { slug: string; name: string } };
+  };
+};
+
+const seatOrder = (a: string, b: string) => parseInt(a) - parseInt(b) || a.localeCompare(b);
+
+/** Paid and cancelled bookings on the signed-in passenger's account, newest departure first. */
+export async function listAccountBookings(userId: string): Promise<AccountBooking[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "id, reference_code, status, amount_paid_ngn, refund_ngn, cancelled_seats, tickets(seat_number), trips!inner(departure_at, routes!inner(origin, destination, origin_terminal), vehicles!inner(vehicle_types!inner(slug, name)))",
+    )
+    // RLS already limits passengers to their own rows; the filter also keeps an operator's own account page to their own trips.
+    .eq("passenger_id", userId)
+    .in("status", ["paid", "cancelled"])
+    .limit(200)
+    .returns<AccountRow[]>();
+  if (error) throw new Error(`Could not load your trips: ${error.message}`);
+  return (data ?? [])
+    .map((r) => ({
+      bookingId: r.id,
+      reference: r.reference_code,
+      status: r.status,
+      amountPaidNgn: r.amount_paid_ngn,
+      refundNgn: r.refund_ngn,
+      seats: (r.status === "cancelled" ? (r.cancelled_seats ?? []) : r.tickets.map((t) => t.seat_number)).sort(seatOrder),
+      departureAt: r.trips.departure_at,
+      origin: r.trips.routes.origin,
+      destination: r.trips.routes.destination,
+      originTerminal: r.trips.routes.origin_terminal,
+      vehicleTypeSlug: r.trips.vehicles.vehicle_types.slug,
+      vehicleTypeName: r.trips.vehicles.vehicle_types.name,
+    }))
+    .sort((a, b) => Date.parse(b.departureAt) - Date.parse(a.departureAt));
 }

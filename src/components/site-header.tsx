@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AccountLink } from "./auth/account-link";
 import { TicketIcon } from "./icons";
 import { Logo } from "./logo";
 
@@ -14,8 +16,12 @@ export function SiteHeader() {
           </p>
           <Link href="/bookings" className="btn-ghost px-3 py-1.5 text-sm">
             <TicketIcon className="size-4 text-accent" />
-            Find my booking
+            <span className="max-sm:sr-only">Find my booking</span>
           </Link>
+          {/* The link reads the current path, which only exists at request time. */}
+          <Suspense fallback={<span className="inline-block h-9 w-24" aria-hidden="true" />}>
+            <AccountLink />
+          </Suspense>
         </nav>
       </div>
     </header>

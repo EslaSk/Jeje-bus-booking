@@ -1,0 +1,295 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Link from "next/link";
+import { Suspense } from "react";
+import { removeSavedPassenger, signOutPassenger } from "./actions";
+import { DeleteAccountForm, SavedPassengerForm } from "@/components/account/account-forms";
+import { ArrowRightIcon, TicketIcon, UserIcon } from "@/components/icons";
+import { VehicleGlyph } from "@/components/vehicle-glyph";
+import { rebookHref, splitAccountTrips } from "@/lib/account";
+import { requirePassenger, type PassengerProfile } from "@/lib/auth/passenger";
+import { ACCOUNT } from "@/lib/auth/paths";
+import { listAccountBookings, type AccountBooking } from "@/lib/bookings";
+import { maskId } from "@/lib/identity";
+import { formatNaira } from "@/lib/money";
+import { formatNigerianPhone } from "@/lib/passenger";
+import { quoteRefund } from "@/lib/refunds";
+import { createClient } from "@/lib/supabase/server";
+import { formatLongDate, formatShortDate, formatTime, lagosDateString } from "@/lib/time";
+
+export const metadata: Metadata = { title: "My account", robots: { index: false } };
+
+const NOTICES: Record<string, string> = {
+  profile: "Your details are saved.",
+  password: "Your new password is saved.",
+};
+
+export default function AccountPage(props: PageProps<"/account">) {
+  return (
+    <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <Suspense fallback={<AccountSkeleton />}>
+        <AccountView searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+type SavedTraveller = { id: string; full_name: string; phone: string; email: string | null };
+
+async function AccountView({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const profile = await requirePassenger(ACCOUNT);
+  const params = await searchParams;
+  const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
+
+  const supabase = await createClient();
+  const [bookings, saved] = await Promise.all([
+    listAccountBookings(profile.userId),
+    supabase
+      .from("saved_passengers")
+      .select("id, full_name, phone, email")
+      .order("created_at")
+      .returns<SavedTraveller[]>()
+      .then(({ data, error }) => {
+        if (error) throw new Error(`Could not load saved travellers: ${error.message}`);
+        return data ?? [];
+      }),
+  ]);
+  await io(); // upcoming vs past depends on the current time
+  const trips = splitAccountTrips(bookings);
+  const today = lagosDateString();
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm text-mist-400">Member since {formatLongDate(profile.memberSince)}</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">Hello, {profile.fullName.split(" ")[0]}</h1>
+        </div>
+        <form action={signOutPassenger}>
+          <button type="submit" className="btn-ghost px-4 py-2 text-sm">
+            Sign out
+          </button>
+        </form>
+      </header>
+
+      {notice && (
+        <p role="status" className="rounded-2xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-mist-100">
+          {notice}
+        </p>
+      )}
+
+      <section aria-label="Your travel at a glance" className="grid gap-4 sm:grid-cols-3">
+        <Stat label="Trips taken" value={trips.tripsTaken} detail={trips.tripsTaken === 1 ? "journey completed" : "journeys completed"} testId="trips-taken" />
+        <Stat label="Upcoming" value={trips.upcoming.length} detail={trips.upcoming.length === 1 ? "trip booked" : "trips booked"} />
+        <Stat label="Loyalty points" value="Soon" detail="Points and discounts arrive in the next update" />
+      </section>
+
+      <section aria-labelledby="upcoming-title" className="space-y-3">
+        <h2 id="upcoming-title" className="font-display text-xl font-semibold">
+          Upcoming trips
+        </h2>
+        {trips.upcoming.length === 0 ? (
+          <div className="card flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-mist-300">No upcoming trips. Where to next?</p>
+            <Link href="/" className="btn-primary px-4 py-2 text-sm">
+              Find a trip
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {trips.upcoming.map((b) => (
+              <TripRow key={b.bookingId} booking={b}>
+                <Link href={`/bookings/${b.reference}`} className="btn-primary px-4 py-2 text-sm">
+                  <TicketIcon className="size-4" />
+                  Tickets
+                </Link>
+                <Link href={`/bookings/${b.reference}/cancel`} className="btn-ghost px-4 py-2 text-sm">
+                  Cancel
+                  <span className="text-xs text-mist-500">({refundHint(b)})</span>
+                </Link>
+              </TripRow>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="past-title" className="space-y-3">
+        <h2 id="past-title" className="font-display text-xl font-semibold">
+          Previous trips
+        </h2>
+        {trips.past.length === 0 ? (
+          <p className="text-sm text-mist-400">Your completed trips will show here.</p>
+        ) : (
+          <ul className="space-y-3">
+            {trips.past.map((b) => (
+              <TripRow key={b.bookingId} booking={b}>
+                <Link href={`/bookings/${b.reference}`} className="btn-ghost px-4 py-2 text-sm">
+                  Tickets
+                </Link>
+                <Link href={rebookHref(b, today)} className="btn-ghost px-4 py-2 text-sm">
+                  Book again
+                  <ArrowRightIcon className="size-4" />
+                </Link>
+              </TripRow>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {trips.cancelled.length > 0 && (
+        <section aria-labelledby="cancelled-title" className="space-y-3">
+          <h2 id="cancelled-title" className="font-display text-xl font-semibold">
+            Cancelled
+          </h2>
+          <ul className="space-y-3">
+            {trips.cancelled.map((b) => (
+              <TripRow key={b.bookingId} booking={b} muted>
+                <span className="text-sm text-mist-400">Refunded {formatNaira(b.refundNgn ?? 0)}</span>
+                <Link href={rebookHref(b, today)} className="btn-ghost px-4 py-2 text-sm">
+                  Book again
+                </Link>
+              </TripRow>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ProfileCard profile={profile} />
+
+        <section aria-labelledby="saved-title" className="card space-y-4 p-5 sm:p-6">
+          <div>
+            <h2 id="saved-title" className="font-display text-xl font-semibold">
+              Saved travellers
+            </h2>
+            <p className="mt-1 text-sm text-mist-400">People you often book for. Fill their details in one tap at checkout.</p>
+          </div>
+          {saved.length > 0 && (
+            <ul className="divide-y divide-white/5 rounded-2xl border border-white/10">
+              {saved.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <span>
+                    <span className="font-medium">{s.full_name}</span>
+                    <span className="block text-mist-400">
+                      {formatNigerianPhone(s.phone)}
+                      {s.email ? ` · ${s.email}` : ""}
+                    </span>
+                  </span>
+                  <form action={removeSavedPassenger}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button type="submit" className="text-sm text-mist-400 underline-offset-4 hover:text-danger hover:underline" aria-label={`Remove ${s.full_name}`}>
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <SavedPassengerForm />
+        </section>
+      </div>
+
+      <section aria-labelledby="danger-title" className="card space-y-4 border-danger/20 p-5 sm:p-6">
+        <h2 id="danger-title" className="font-display text-lg font-semibold">
+          Delete account
+        </h2>
+        <DeleteAccountForm />
+      </section>
+    </div>
+  );
+}
+
+function refundHint(b: AccountBooking): string {
+  const q = b.amountPaidNgn ? quoteRefund({ paidNgn: b.amountPaidNgn, departureAt: b.departureAt }) : null;
+  return q?.cancellable ? `${q.percent}% back` : "no refund";
+}
+
+function Stat({ label, value, detail, testId }: { label: string; value: number | string; detail: string; testId?: string }) {
+  return (
+    <div className="card p-5">
+      <p className="text-xs tracking-wider text-mist-500 uppercase">{label}</p>
+      <p className="mt-2 font-display text-3xl font-semibold tabular-nums" data-testid={testId}>
+        {value}
+      </p>
+      <p className="mt-1 text-sm text-mist-400">{detail}</p>
+    </div>
+  );
+}
+
+function TripRow({ booking: b, muted = false, children }: { booking: AccountBooking; muted?: boolean; children: React.ReactNode }) {
+  return (
+    <li className={`card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${muted ? "opacity-70" : ""}`} data-testid="account-trip">
+      <div className="flex items-start gap-4">
+        <VehicleGlyph slug={b.vehicleTypeSlug} className="mt-1 h-5 w-10 shrink-0 text-accent" />
+        <div>
+          <p className="font-display text-lg font-semibold">
+            {b.origin} → {b.destination}
+          </p>
+          <p className="text-sm text-mist-400">
+            {formatShortDate(b.departureAt)} · {formatTime(b.departureAt)} · {b.originTerminal}
+          </p>
+          <p className="text-sm text-mist-400">
+            {b.vehicleTypeName} · {b.seats.length === 1 ? "Seat" : "Seats"} {b.seats.join(", ")} · <span className="font-mono">{b.reference}</span>
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </li>
+  );
+}
+
+function ProfileCard({ profile }: { profile: PassengerProfile }) {
+  return (
+    <section aria-labelledby="profile-title" className="card space-y-4 p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="profile-title" className="flex items-center gap-2 font-display text-xl font-semibold">
+          <UserIcon className="size-5 text-accent" />
+          Your details
+        </h2>
+        <Link href="/account/profile" className="text-sm text-accent underline-offset-4 hover:underline">
+          Edit
+        </Link>
+      </div>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <Detail label="Name" value={profile.fullName} />
+        <Detail label="Email" value={profile.email} />
+        <Detail label="Phone" value={formatNigerianPhone(profile.phone)} />
+        <Detail
+          label={profile.idType === "nin" ? "NIN" : `Passport (${profile.passportCountry})`}
+          value={<span className="font-mono">{maskId(profile.idNumber)}</span>}
+        />
+      </dl>
+      <Link href="/account/password" className="inline-block text-sm text-mist-400 underline-offset-4 hover:text-accent hover:underline">
+        Change password
+      </Link>
+    </section>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs tracking-wider text-mist-500 uppercase">{label}</dt>
+      <dd className="mt-0.5 break-words text-mist-100">{value}</dd>
+    </div>
+  );
+}
+
+function AccountSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true">
+      <span className="sr-only" role="status">
+        Loading your account…
+      </span>
+      <div className="skeleton h-10 w-64" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="skeleton h-28" />
+        ))}
+      </div>
+      <div className="skeleton h-40" />
+      <div className="skeleton h-40" />
+    </div>
+  );
+}

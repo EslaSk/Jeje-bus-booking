@@ -42,6 +42,7 @@ async function PaymentView({ params }: { params: Promise<{ reference: string }> 
     );
   }
   if (booking.status === "expired") return <HoldExpired tripId={booking.trip.id} />;
+  if (booking.status === "cancelled") redirect(`/bookings/${booking.reference}`);
   if (!booking.passengerName || !booking.phone || !booking.email) redirect(`/book/${booking.reference}`);
 
   const amountNgn = calculateTotal(booking.tickets.length, booking.trip.pricePerSeatNgn).totalNgn;

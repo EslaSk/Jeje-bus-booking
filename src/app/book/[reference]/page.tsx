@@ -10,6 +10,8 @@ import { ArrowRightIcon, ChevronLeftIcon } from "@/components/icons";
 import { TicketList } from "@/components/tickets/ticket-list";
 import { getAccessibleBooking, type Booking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
+import { getPassengerSession } from "@/lib/auth/passenger";
+import { createClient } from "@/lib/supabase/server";
 import { releaseHold } from "../actions";
 
 export const metadata: Metadata = { title: "Your booking", robots: { index: false } };
@@ -32,10 +34,28 @@ async function BookingView({ params }: { params: Promise<{ reference: string }> 
   if (!reference || !booking) return <NotOnThisDevice reference={reference ?? undefined} />;
   if (booking.status === "paid") redirect(`/bookings/${booking.reference}`);
   if (booking.status === "expired") return <HoldExpired tripId={booking.trip.id} />;
-  return <HeldBooking booking={booking} />;
+  if (booking.status === "cancelled") redirect(`/bookings/${booking.reference}`);
+  return <HeldBooking booking={booking} travellers={await travellersFor()} />;
 }
 
-function HeldBooking({ booking }: { booking: Booking }) {
+type Traveller = { label: string; name: string; phone: string; email: string };
+
+/** The signed-in passenger and their saved travellers, for one-tap filling. */
+async function travellersFor(): Promise<{ me?: Traveller; list: Traveller[] }> {
+  const session = await getPassengerSession();
+  if (session.status !== "passenger") return { list: [] };
+  const p = session.profile;
+  const me = { label: "Me", name: p.fullName, phone: p.phone, email: p.email };
+  const { data } = await (await createClient())
+    .from("saved_passengers")
+    .select("full_name, phone, email")
+    .order("created_at")
+    .returns<{ full_name: string; phone: string; email: string | null }[]>();
+  const saved = (data ?? []).map((s) => ({ label: s.full_name, name: s.full_name, phone: s.phone, email: s.email ?? p.email }));
+  return { me, list: [me, ...saved] };
+}
+
+function HeldBooking({ booking, travellers }: { booking: Booking; travellers: { me?: Traveller; list: Traveller[] } }) {
   const detailsSaved = Boolean(booking.passengerName && booking.phone && booking.email);
 
   return (
@@ -65,7 +85,11 @@ function HeldBooking({ booking }: { booking: Booking }) {
               Passenger details
             </h2>
             <div className="mt-3">
-              <PassengerForm initial={{ name: booking.passengerName, phone: booking.phone, email: booking.email }} />
+              <PassengerForm
+                initial={{ name: booking.passengerName, phone: booking.phone, email: booking.email }}
+                prefill={travellers.me}
+                quickFill={travellers.list.length > 1 ? travellers.list : []}
+              />
             </div>
           </section>
 

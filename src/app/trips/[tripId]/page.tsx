@@ -11,6 +11,8 @@ import { searchHref } from "@/lib/search";
 import { formatLongDate, formatTime, isPast, lagosDateString } from "@/lib/time";
 import { getBooking, readHoldCookie } from "@/lib/bookings";
 import { getSeatMap, getTrip } from "@/lib/trips";
+import { getPassengerSession } from "@/lib/auth/passenger";
+import { parseSeatsParam } from "@/lib/auth/paths";
 
 export const metadata: Metadata = { title: "Choose your seats" };
 
@@ -18,16 +20,23 @@ export default function TripPage(props: PageProps<"/trips/[tripId]">) {
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <Suspense fallback={<TripSkeleton />}>
-        <TripOverview params={props.params} />
+        <TripOverview params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function TripOverview({ params }: { params: Promise<{ tripId: string }> }) {
+async function TripOverview({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tripId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { tripId } = await params;
+  const initialSeats = parseSeatsParam((await searchParams).seats);
   const holdId = await readHoldCookie();
-  const [trip, seatMap] = await Promise.all([getTrip(tripId), getSeatMap(tripId, holdId)]);
+  const [trip, seatMap, session] = await Promise.all([getTrip(tripId), getSeatMap(tripId, holdId), getPassengerSession()]);
   if (!trip || !seatMap) notFound();
   // Coming back from the booking page: start from the seats already held on this device.
   const ownHold = holdId && seatMap.ownSeats.length > 0 ? await getBooking(holdId) : null;
@@ -95,6 +104,8 @@ async function TripOverview({ params }: { params: Promise<{ tripId: string }> })
           tripId={trip.tripId}
           pricePerSeatNgn={trip.pricePerSeatNgn}
           vehicleName={trip.vehicleTypeName}
+          initialSeats={initialSeats}
+          signedIn={session.status !== "signed-out"}
         />
       )}
     </div>

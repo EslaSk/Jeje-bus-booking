@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { canTransition, effectiveStatus, isFinal, type BookingStatus } from "./booking-status";
 
-const ALL: BookingStatus[] = ["held", "paid", "expired"];
+const ALL: BookingStatus[] = ["held", "paid", "expired", "cancelled"];
 
 describe("canTransition", () => {
-  it("allows only held -> paid and held -> expired", () => {
+  it("allows only held -> paid, held -> expired, and paid -> cancelled", () => {
     const allowed = ALL.flatMap((from) => ALL.filter((to) => canTransition(from, to)).map((to) => `${from}->${to}`));
-    expect(allowed).toEqual(["held->paid", "held->expired"]);
+    expect(allowed).toEqual(["held->paid", "held->expired", "paid->cancelled"]);
   });
 
-  it("treats paid and expired as final", () => {
-    expect(isFinal("paid")).toBe(true);
+  it("treats expired and cancelled as final", () => {
+    expect(isFinal("paid")).toBe(false);
+    expect(isFinal("cancelled")).toBe(true);
     expect(isFinal("expired")).toBe(true);
     expect(isFinal("held")).toBe(false);
   });

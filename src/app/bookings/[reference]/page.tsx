@@ -10,7 +10,8 @@ import { TicketList } from "@/components/tickets/ticket-list";
 import { getAccessibleBooking, type Booking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
 import { formatNaira } from "@/lib/money";
-import { formatLongDate, formatTime } from "@/lib/time";
+import { formatLongDate, formatTime, isPast } from "@/lib/time";
+import { io } from "next/cache";
 
 export const metadata: Metadata = { title: "Your tickets", robots: { index: false } };
 
@@ -32,8 +33,10 @@ async function ConfirmationView({ params }: { params: Promise<{ reference: strin
   const booking = await getAccessibleBooking(reference);
   // Not paid here and not looked up yet: ask for the email or phone first.
   if (!booking) redirect(`/bookings?reference=${reference}`);
+  if (booking.status === "cancelled") return <Cancelled booking={booking} />;
   // Still a hold on this device: carry on with the booking.
   if (booking.status !== "paid") redirect(`/book/${reference}`);
+  await io(); // whether it can still be cancelled depends on the time
 
   return <Confirmation booking={booking} />;
 }
@@ -108,11 +111,66 @@ function Confirmation({ booking }: { booking: Booking }) {
               </div>
             )}
           </dl>
-          <div className="no-print mt-4 border-t border-white/5 pt-4">
+          <div className="no-print mt-4 space-y-3 border-t border-white/5 pt-4">
             <PrintButton />
+            {booking.passengerId && !isPast(booking.trip.departureAt) && (
+              <Link href={`/bookings/${booking.reference}/cancel`} className="btn-ghost w-full text-sm">
+                Cancel booking
+              </Link>
+            )}
+            <p className="text-xs text-mist-500">
+              Refunds: 100% if you cancel 24 hours or more before departure, 80% up to 2 hours before, 50% after that. No
+              refund once the bus has left.
+            </p>
           </div>
         </TripSummary>
       </div>
     </div>
+  );
+}
+
+function Cancelled({ booking }: { booking: Booking }) {
+  return (
+    <section className="card mx-auto max-w-2xl space-y-4 p-6 sm:p-8" aria-labelledby="cancelled-title">
+      <p className="text-xs font-medium tracking-[0.2em] text-danger uppercase">Cancelled</p>
+      <h1 id="cancelled-title" className="font-display text-3xl font-semibold tracking-tight">
+        This booking is cancelled
+      </h1>
+      <p className="text-mist-300">
+        {booking.trip.origin} to {booking.trip.destination}, {formatTime(booking.trip.departureAt)} on {formatLongDate(booking.trip.departureAt)}.
+        {booking.cancelledSeats.length > 0 && ` Seats ${booking.cancelledSeats.join(", ")} have been released.`}
+      </p>
+      <dl className="space-y-2 rounded-2xl border border-white/10 bg-ink-900/60 p-4 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-mist-400">Reference</dt>
+          <dd className="font-mono" data-testid="booking-reference">{booking.reference}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-mist-400">Paid</dt>
+          <dd className="tabular-nums">{formatNaira(booking.amountPaidNgn ?? 0)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-mist-400">Refunded (demo)</dt>
+          <dd className="font-semibold text-accent tabular-nums" data-testid="refund-amount">{formatNaira(booking.refundNgn ?? 0)}</dd>
+        </div>
+        {booking.cancelledAt && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-mist-400">Cancelled at</dt>
+            <dd className="text-right">{formatTime(booking.cancelledAt)}, {formatLongDate(booking.cancelledAt)}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="text-sm text-mist-400">
+        Demo mode: no real money moves. A real refund would go back to the card or account you paid with.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/account" className="btn-primary px-4 py-2 text-sm">
+          My trips
+        </Link>
+        <Link href="/" className="btn-ghost px-4 py-2 text-sm">
+          Find another trip
+        </Link>
+      </div>
+    </section>
   );
 }

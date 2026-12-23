@@ -54,6 +54,8 @@ describe("parseHoldError", () => {
   it("recognises the other database errors", () => {
     expect(parseHoldError("CODE_COLLISION").kind).toBe("code_collision");
     expect(parseHoldError("TRIP_DEPARTED").kind).toBe("trip_departed");
+    expect(parseHoldError("SIGN_IN_REQUIRED").kind).toBe("sign_in_required");
+    expect(parseHoldError("PROFILE_INCOMPLETE").kind).toBe("profile_incomplete");
     expect(parseHoldError("TRIP_NOT_FOUND").kind).toBe("trip_not_found");
     expect(parseHoldError("HOLD_NOT_ACTIVE").kind).toBe("hold_not_active");
     expect(parseHoldError("BAD_SEAT:99Z")).toEqual({ kind: "invalid", detail: "BAD_SEAT:99Z" });

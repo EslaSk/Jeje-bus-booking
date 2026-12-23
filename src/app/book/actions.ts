@@ -14,12 +14,14 @@ import {
   readHoldCookie,
 } from "@/lib/bookings";
 import { generateReferenceCode, generateTicketNumbers, normalizeReferenceCode } from "@/lib/codes";
+import { getPassengerSession } from "@/lib/auth/passenger";
 import { parseHoldError, type HoldError } from "@/lib/holds";
 import { isValidEmail, normalizeNigerianPhone, validatePassenger, type PassengerErrors, type PassengerInput } from "@/lib/passenger";
 import { parsePaymentSuccess, verifyPayment } from "@/lib/payments/verify";
 import { calculateTotal } from "@/lib/pricing";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/seats";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isUuid } from "@/lib/trips";
 
@@ -34,6 +36,10 @@ export type HoldSeatsResult =
  * Holds the chosen seats for 10 minutes. The database does the work in one
  * transaction; the unique (trip_id, seat_number) constraint decides who wins
  * a race. Any earlier hold on this device is released in the same transaction.
+ *
+ * Booking needs a passenger account. Signed-out visitors get
+ * sign_in_required (the seat page then sends them to sign in and back with
+ * the same seats); the database refuses them too.
  */
 export async function holdSeats(tripId: string, seats: string[]): Promise<HoldSeatsResult> {
   const unique = [...new Set(seats)];
@@ -41,8 +47,13 @@ export async function holdSeats(tripId: string, seats: string[]): Promise<HoldSe
     return { ok: false, error: { kind: "invalid", detail: "Choose between 1 and 6 seats." } };
   }
 
+  const session = await getPassengerSession();
+  if (session.status === "signed-out") return { ok: false, error: { kind: "sign_in_required" } };
+  if (session.status === "no-profile") return { ok: false, error: { kind: "profile_incomplete" } };
+
   const replaceId = await readHoldCookie();
-  const supabase = createPublicClient();
+  // The signed-in client: create_hold links the booking to this passenger.
+  const supabase = await createClient();
 
   for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt++) {
     const { data, error } = await supabase.rpc("create_hold", {

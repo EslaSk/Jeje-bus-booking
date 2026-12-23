@@ -13,7 +13,7 @@ Built as a portfolio project. Payments are simulated and no money moves.
 
 ## Features
 
-**Passengers** (no account needed)
+**Passengers** (search freely; an account is needed to book)
 
 - Search by route, date, and vehicle type, with a seven-day strip of fares,
   vehicle and time-of-day filters, and sorting. Pick a vehicle straight from its
@@ -28,6 +28,25 @@ Built as a portfolio project. Payments are simulated and no money moves.
   own ticket number (`TKT-XXXXXX`) and QR code.
 - Reopen a booking on any device with its reference (`JJ-XXXXXX`) plus the
   email or phone used to book.
+
+**Passenger accounts**
+
+- Register with email and password (Google and Apple sign-in can be switched on,
+  see below), with a "forgot password" email.
+- Pick seats first: pressing Continue while signed out goes to sign in or
+  register, then straight back to the same trip with the same seats selected.
+- Registration asks Nigerians for their NIN (11 digits) and everyone else for a
+  passport number and issuing country. Only the format is checked (no paid
+  identity verification yet). Only the passenger can read it, and it is shown
+  masked (`*******8901`) and never printed on tickets.
+- `/account`: trips taken, upcoming trips (tickets, cancel), previous trips
+  (book again), cancellations, profile, saved travellers for one-tap booking,
+  change password, and delete account.
+- Cancel a paid booking before departure for a mock refund: 100% at 24 hours or
+  more, 80% from 2 to 24 hours, 50% under 2 hours, nothing after departure. The
+  seats go straight back on sale. The tiers follow Nigerian consumer law (FCCPA
+  2018 s.120 allows only a reasonable cancellation charge); have a lawyer check
+  them before taking real passengers.
 
 **Operators** (Supabase login)
 
@@ -225,7 +244,12 @@ The Playwright tests:
 - an operator schedules a trip, passengers find it in search, and the operator
   deletes it.
 
-They need a seeded database (`npm run db:reset`). They start `npm run dev`
+- signed out, a passenger picks a seat, signs in, comes back to the same seat,
+  pays, sees the trip on their account, and cancels it for a refund.
+
+Booking needs an account, so a global setup step creates (or resets) a confirmed
+test passenger, `e2e-passenger@jeje.test`, with the service role key from
+`.env.local` and a made-up NIN. They need a seeded database (`npm run db:reset`). They start `npm run dev`
 automatically, or set `PLAYWRIGHT_BASE_URL` to use a running server.
 
 ## Deploying (Supabase and Vercel)
@@ -279,6 +303,29 @@ variables. The values are under Project Settings > API in Supabase.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon (publishable) key. Safe in the browser. |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role (secret) key. Server only: mark it sensitive and never prefix it with `NEXT_PUBLIC_`. |
 | `JEJE_SHOW_DEMO_LOGIN` | Optional. `true` shows the demo operator login. Read at build time, so redeploy after changing it. |
+| `NEXT_PUBLIC_AUTH_GOOGLE` | Optional. `on` shows "Continue with Google" once Google is set up in Supabase. |
+| `NEXT_PUBLIC_AUTH_APPLE` | Optional. `on` shows "Continue with Apple" (needs a paid Apple Developer account). |
+| `NEXT_PUBLIC_SITE_URL` | Optional. The public address used in sign-up and reset emails. Without it the request's own address is used. |
 
 Then deploy. Finally, set the Vercel URL as the Site URL under Supabase
 Authentication > URL Configuration.
+
+**4. Passenger sign-in.** Under Supabase Authentication > URL Configuration, add
+these Redirect URLs so confirmation, password reset, and Google/Apple links come
+back to the app:
+
+```
+https://<your-site>/auth/callback**
+http://localhost:3000/auth/callback**
+```
+
+Supabase's built-in email sender allows only a few emails an hour, which is
+fine for a demo. For real traffic, connect your own SMTP service (Authentication
+> Emails > SMTP Settings), or turn off "Confirm email" (Authentication > Sign In
+/ Providers > Email) so new accounts can book straight away.
+
+For Google: create an OAuth client in Google Cloud (authorised redirect URI
+`https://<project-ref>.supabase.co/auth/v1/callback`), paste its client ID
+and secret into Supabase Authentication > Sign In / Providers > Google, then set
+`NEXT_PUBLIC_AUTH_GOOGLE=on` in Vercel and redeploy. Apple works the same
+way under the Apple provider.

@@ -11,6 +11,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 
 export default defineConfig({
   testDir: "./e2e",
+  // Creates the confirmed test passenger account that booking needs.
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   // One worker: every test books seats in the same seeded database, so parallel runs would race for seats.
