@@ -3,12 +3,14 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { removeSavedPassenger, signOutPassenger } from "./actions";
-import { DeleteAccountForm, SavedPassengerForm } from "@/components/account/account-forms";
+import { CopyButton, DeleteAccountForm, SavedPassengerForm } from "@/components/account/account-forms";
 import { ArrowRightIcon, TicketIcon, UserIcon } from "@/components/icons";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
-import { rebookHref, splitAccountTrips } from "@/lib/account";
-import { requirePassenger, type PassengerProfile } from "@/lib/auth/passenger";
-import { ACCOUNT } from "@/lib/auth/paths";
+import { loyaltyTrips, rebookHref, splitAccountTrips } from "@/lib/account";
+import { requirePassenger, siteOrigin, type PassengerProfile } from "@/lib/auth/passenger";
+import { ACCOUNT, REGISTER } from "@/lib/auth/paths";
+import { getMyReferrals, type Referrals } from "@/lib/booking-quote";
+import { computeLoyalty, LOYALTY_LEVELS, type LoyaltySummary } from "@/lib/loyalty";
 import { listAccountBookings, type AccountBooking } from "@/lib/bookings";
 import { maskId } from "@/lib/identity";
 import { formatNaira } from "@/lib/money";
@@ -42,8 +44,10 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   const supabase = await createClient();
-  const [bookings, saved] = await Promise.all([
+  const [bookings, referrals, origin, saved] = await Promise.all([
     listAccountBookings(profile.userId),
+    getMyReferrals(),
+    siteOrigin(),
     supabase
       .from("saved_passengers")
       .select("id, full_name, phone, email")
@@ -56,6 +60,8 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
   ]);
   await io(); // upcoming vs past depends on the current time
   const trips = splitAccountTrips(bookings);
+  const loyalty = computeLoyalty({ signupAt: profile.memberSince, trips: loyaltyTrips(bookings), now: new Date() });
+  const referralLink = `${origin}${REGISTER}?ref=${profile.referralCode}`;
   const today = lagosDateString();
 
   return (
@@ -81,8 +87,13 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
       <section aria-label="Your travel at a glance" className="grid gap-4 sm:grid-cols-3">
         <Stat label="Trips taken" value={trips.tripsTaken} detail={trips.tripsTaken === 1 ? "journey completed" : "journeys completed"} testId="trips-taken" />
         <Stat label="Upcoming" value={trips.upcoming.length} detail={trips.upcoming.length === 1 ? "trip booked" : "trips booked"} />
-        <Stat label="Loyalty points" value="Soon" detail="Points and discounts arrive in the next update" />
+        <Stat label="Loyalty points" value={loyalty.points.toLocaleString("en-NG")} detail={`this loyalty year · ${loyalty.name}`} testId="loyalty-points" />
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <LoyaltyCard loyalty={loyalty} />
+        <ReferralCard code={profile.referralCode} link={referralLink} referrals={referrals} />
+      </div>
 
       <section aria-labelledby="upcoming-title" className="space-y-3">
         <h2 id="upcoming-title" className="font-display text-xl font-semibold">
@@ -197,6 +208,124 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
         <DeleteAccountForm />
       </section>
     </div>
+  );
+}
+
+function LoyaltyCard({ loyalty }: { loyalty: LoyaltySummary }) {
+  return (
+    <section aria-labelledby="loyalty-title" className="card space-y-4 p-5 sm:p-6" data-testid="loyalty-card">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="loyalty-title" className="font-display text-xl font-semibold">
+            Jeje Loyalty
+          </h2>
+          <p className="mt-1 text-sm text-mist-400">1 point for every ₦100 you pay on trips you take.</p>
+        </div>
+        <div className="text-right">
+          <p className="font-display text-2xl font-semibold text-accent" data-testid="loyalty-level">
+            {loyalty.name}
+          </p>
+          <p className="text-sm text-mist-300">{loyalty.percent > 0 ? `${loyalty.percent}% off every booking` : "No discount yet"}</p>
+        </div>
+      </div>
+
+      {loyalty.next ? (
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-sm">
+            <span className="text-mist-300">Next: {loyalty.next.name} ({loyalty.next.percent}% off)</span>
+            <span className="text-mist-400">
+              {loyalty.next.tripsNeeded > 0
+                ? `${loyalty.next.tripsNeeded} more trip${loyalty.next.tripsNeeded === 1 ? "" : "s"}`
+                : `${loyalty.next.pointsNeeded.toLocaleString("en-NG")} more points`}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label={`Progress to ${loyalty.next.name}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={loyalty.next.progressPercent}
+            className="h-2 overflow-hidden rounded-full bg-white/10"
+          >
+            <div className="h-full rounded-full bg-accent" style={{ width: `${loyalty.next.progressPercent}%` }} />
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-accent">You&apos;re at the top level: 20% off, the most Jeje gives.</p>
+      )}
+
+      <ol className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4" aria-label="Loyalty levels">
+        {LOYALTY_LEVELS.map((l) => (
+          <li
+            key={l.level}
+            aria-current={l.level === loyalty.level ? "true" : undefined}
+            className={`rounded-xl border px-3 py-2 ${l.level === loyalty.level ? "border-accent/60 bg-accent/10" : "border-white/10"}`}
+          >
+            <span className="block font-medium text-mist-100">
+              {l.name} · {l.percent}%
+            </span>
+            <span className="text-mist-400">
+              {l.minPoints > 0 ? `${l.minPoints.toLocaleString("en-NG")} pts` : l.minTrips > 0 ? `${l.minTrips} trips` : "Sign up"}
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <p className="text-xs text-mist-500">
+        Your loyalty year resets on {formatLongDate(loyalty.yearEndsAt)}: points start again from 0, and Gold or Platinum
+        go back to Silver (10%). Cancelled trips don&apos;t earn points. Loyalty and promo codes together never take off more than 20%.
+      </p>
+    </section>
+  );
+}
+
+function ReferralCard({ code, link, referrals }: { code: string; link: string; referrals: Referrals }) {
+  const share = `Travel with Jeje! Sign up with my code ${code}: ${link}`;
+  return (
+    <section aria-labelledby="referral-title" className="card space-y-4 p-5 sm:p-6" data-testid="referral-card">
+      <div>
+        <h2 id="referral-title" className="font-display text-xl font-semibold">
+          Refer a friend
+        </h2>
+        <p className="mt-1 text-sm text-mist-400">
+          When a friend signs up with your code and takes their first trip, your next Comfort ride (Toyota Sienna) has one seat
+          at the minibus fare. A free upgrade.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-3">
+        <span>
+          <span className="block text-xs tracking-wider text-mist-500 uppercase">Your code</span>
+          <span className="font-mono text-xl font-semibold tracking-widest" data-testid="referral-code">
+            {code}
+          </span>
+        </span>
+        <CopyButton text={link} label="Copy link" />
+      </div>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(share)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-ghost w-full justify-center py-2 text-sm"
+      >
+        Share on WhatsApp
+      </a>
+      <dl className="grid grid-cols-3 gap-2 text-center text-sm">
+        <div>
+          <dt className="text-xs text-mist-500">Signed up</dt>
+          <dd className="font-display text-xl font-semibold">{referrals.invited}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-mist-500">Travelled</dt>
+          <dd className="font-display text-xl font-semibold">{referrals.earned}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-mist-500">Upgrades left</dt>
+          <dd className="font-display text-xl font-semibold text-accent" data-testid="upgrades-left">
+            {referrals.available}
+          </dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 

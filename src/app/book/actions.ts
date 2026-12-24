@@ -15,10 +15,11 @@ import {
 } from "@/lib/bookings";
 import { generateReferenceCode, generateTicketNumbers, normalizeReferenceCode } from "@/lib/codes";
 import { getPassengerSession } from "@/lib/auth/passenger";
+import { quoteBooking } from "@/lib/booking-quote";
+import { normalizePromoCode, promoErrorMessage } from "@/lib/promo";
 import { parseHoldError, type HoldError } from "@/lib/holds";
 import { isValidEmail, normalizeNigerianPhone, validatePassenger, type PassengerErrors, type PassengerInput } from "@/lib/passenger";
 import { parsePaymentSuccess, verifyPayment } from "@/lib/payments/verify";
-import { calculateTotal } from "@/lib/pricing";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/seats";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
@@ -150,7 +151,10 @@ async function rememberBooking(reference: string, bookingId: string) {
 
 export type CompletePaymentResult =
   | { ok: true }
-  | { ok: false; error: "expired" | "not_found" | "details_missing" | "not_verified" | "already_paid" | "unavailable" };
+  | {
+      ok: false;
+      error: "expired" | "not_found" | "details_missing" | "not_verified" | "already_paid" | "unavailable" | "price_changed";
+    };
 
 /**
  * Called by the checkout after the payment gateway reports back. Receives the
@@ -166,8 +170,12 @@ export async function completePayment(reference: string, paymentResult: unknown)
   const success = parsePaymentSuccess(paymentResult);
   if (!success) return { ok: false, error: "not_verified" };
 
-  const amountNgn = calculateTotal(booking.tickets.length, booking.trip.pricePerSeatNgn).totalNgn;
-  if (!(await verifyPayment(success, { bookingReference: booking.reference, amountNgn }))) {
+  // The same server-side quote the payment page showed. If it changed in
+  // between (a promo ran out, a credit was used elsewhere), the amounts differ
+  // and nothing is charged.
+  const { price } = await quoteBooking(booking);
+  if (success.amountNgn !== price.totalNgn) return { ok: false, error: "price_changed" };
+  if (!(await verifyPayment(success, { bookingReference: booking.reference, amountNgn: price.totalNgn }))) {
     return { ok: false, error: "not_verified" };
   }
 
@@ -178,12 +186,17 @@ export async function completePayment(reference: string, paymentResult: unknown)
     console.error((e as Error).message);
     return { ok: false, error: "unavailable" };
   }
-  const { data, error } = await client.rpc("confirm_payment", {
+  const { data, error } = await client.rpc("confirm_priced_payment", {
     p_booking_id: booking.bookingId,
-    p_amount_ngn: amountNgn,
     p_method: success.method,
     p_provider: success.provider,
     p_payment_reference: success.transactionRef,
+    p_subtotal_ngn: price.subtotalNgn,
+    p_upgrade_discount_ngn: price.upgradeDiscountNgn,
+    p_loyalty_percent: price.loyaltyPercent,
+    p_promo_percent: price.promoPercent,
+    p_discount_ngn: price.discountNgn,
+    p_total_ngn: price.totalNgn,
   });
   if (error) {
     console.error("confirm_payment failed:", error.message);
@@ -200,7 +213,10 @@ export async function completePayment(reference: string, paymentResult: unknown)
       case "ALREADY_PAID":
         return { ok: false, error: "already_paid" };
       case "AMOUNT_MISMATCH":
-        return { ok: false, error: "not_verified" };
+      case "PRICE_MISMATCH":
+      case "PROMO_INVALID":
+      case "UPGRADE_UNAVAILABLE":
+        return { ok: false, error: "price_changed" };
       default:
         return { ok: false, error: "not_found" };
     }
@@ -210,6 +226,38 @@ export async function completePayment(reference: string, paymentResult: unknown)
   await rememberBooking(booking.reference, booking.bookingId);
   (await cookies()).delete(HOLD_COOKIE);
   return { ok: true };
+}
+
+export type PromoState = { error?: string; applied?: string; removed?: boolean };
+
+/** Applies (or removes) a promo code on the hold on this device. The database checks the code. */
+export async function applyPromoCode(reference: string, _prev: PromoState, formData: FormData): Promise<PromoState> {
+  const remove = formData.get("intent") === "remove";
+  const raw = String(formData.get("code") ?? "");
+  const code = remove ? null : normalizePromoCode(raw);
+  if (!remove && !code) return { error: "Enter a promo code, for example DETTY2026." };
+
+  const bookingId = await readHoldCookie();
+  const booking = bookingId ? await getBooking(bookingId) : null;
+  if (!booking || booking.reference !== reference || booking.status !== "held") {
+    return { error: "This booking is no longer on hold, so codes can't be added." };
+  }
+
+  let client;
+  try {
+    client = createServiceClient();
+  } catch (e) {
+    console.error((e as Error).message);
+    return { error: "Promo codes are unavailable just now. Please try again." };
+  }
+  const { data, error } = await client.rpc("set_booking_promo", { p_booking_id: booking.bookingId, p_code: code });
+  if (error) {
+    console.error("set_booking_promo failed:", error.message);
+    return { error: "Promo codes are unavailable just now. Please try again." };
+  }
+  if (data !== "ok") return { error: promoErrorMessage(String(data)) };
+  refresh();
+  return remove ? { removed: true } : { applied: code ?? undefined };
 }
 
 export type LookupState = {

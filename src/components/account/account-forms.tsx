@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { addSavedPassenger, cancelBooking, deleteAccount, type AuthFormState } from "@/app/account/actions";
 import { FormError, SubmitButton, TextField } from "@/components/operator/fields";
 
@@ -61,5 +61,27 @@ export function DeleteAccountForm() {
         Delete my account
       </SubmitButton>
     </form>
+  );
+}
+
+/** Copies text (the referral link) to the clipboard, and says so. */
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn-ghost shrink-0 px-3 py-1.5 text-sm"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch {
+          window.prompt("Copy this link:", text);
+        }
+      }}
+    >
+      <span aria-live="polite">{copied ? "Copied" : label}</span>
+    </button>
   );
 }

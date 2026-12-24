@@ -12,7 +12,8 @@ import { ChevronLeftIcon } from "@/components/icons";
 import { getAccessibleBooking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
 import { demoTransferAccount } from "@/lib/payments/demo-account";
-import { calculateTotal } from "@/lib/pricing";
+import { quoteBooking } from "@/lib/booking-quote";
+import { PromoCodeForm } from "@/components/checkout/promo-code-form";
 
 export const metadata: Metadata = { title: "Payment", robots: { index: false } };
 
@@ -45,7 +46,8 @@ async function PaymentView({ params }: { params: Promise<{ reference: string }> 
   if (booking.status === "cancelled") redirect(`/bookings/${booking.reference}`);
   if (!booking.passengerName || !booking.phone || !booking.email) redirect(`/book/${booking.reference}`);
 
-  const amountNgn = calculateTotal(booking.tickets.length, booking.trip.pricePerSeatNgn).totalNgn;
+  const quote = await quoteBooking(booking);
+  const amountNgn = quote.price.totalNgn;
 
   return (
     <div className="space-y-6">
@@ -76,7 +78,21 @@ async function PaymentView({ params }: { params: Promise<{ reference: string }> 
           seats={booking.tickets}
           transferAccount={demoTransferAccount(booking.reference)}
         />
-        <TripSummary booking={booking} title="Booking summary" />
+        <TripSummary booking={booking} title="Booking summary" price={quote.price}>
+          <div className="mt-4 space-y-3 border-t border-white/5 pt-4">
+            {quote.loyalty && (
+              <p className="text-xs text-mist-400" data-testid="loyalty-note">
+                {quote.loyalty.percent > 0
+                  ? `${quote.loyalty.name} member: ${quote.loyalty.percent}% loyalty discount applied.`
+                  : `Loyalty: ${quote.loyalty.next?.tripsNeeded ?? 0} more trip${quote.loyalty.next?.tripsNeeded === 1 ? "" : "s"} to unlock 10% off.`}
+              </p>
+            )}
+            {quote.upgradeApplied && (
+              <p className="text-xs text-accent">Your refer-a-friend upgrade is used: one seat at the minibus fare.</p>
+            )}
+            <PromoCodeForm reference={booking.reference} applied={quote.promo ? { code: quote.promo.code, percent: quote.promo.percent } : null} />
+          </div>
+        </TripSummary>
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ type Props = {
   next?: string;
   /** First time: the identity number is asked for. Later: only name and phone can change. */
   mode: "create" | "edit";
-  initial: { fullName: string; phone?: string };
+  initial: { fullName: string; phone?: string; referralCode?: string };
   /** Edit mode: what is on file, already masked. */
   identityOnFile?: string;
 };
@@ -100,6 +100,18 @@ export function ProfileForm({ next, mode, initial, identityOnFile }: Props) {
               />
             </div>
           )}
+          <TextField
+            key={`ref|${v.referralCode ?? ""}`}
+            formId={formId}
+            name="referralCode"
+            label="Friend's referral code (optional)"
+            autoComplete="off"
+            maxLength={8}
+            placeholder="6 letters and numbers"
+            defaultValue={v.referralCode ?? initial.referralCode}
+            error={e.referralCode}
+            hint="Invited by a friend? Their code gives them a free upgrade after your first trip."
+          />
           <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-mist-400">
             Why we ask: travel operators in Nigeria keep an identity record for each passenger. Your number is stored securely,
             only you can see it, and it can&apos;t be changed later without contacting support.

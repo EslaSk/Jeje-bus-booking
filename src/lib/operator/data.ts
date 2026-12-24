@@ -301,3 +301,58 @@ export async function getOperatorSeatMap(tripId: string): Promise<OperatorSeatMa
     occupied: raw.occupied.map((o) => ({ seatNumber: o.seat_number, status: o.status })),
   };
 }
+
+// --- Promo codes -------------------------------------------------------------------
+
+export type OperatorPromo = {
+  id: string;
+  code: string;
+  description: string;
+  percent: number;
+  startsAt: string;
+  endsAt: string;
+  maxUses: number | null;
+  uses: number;
+  active: boolean;
+};
+
+type PromoRow = {
+  id: string;
+  code: string;
+  description: string;
+  percent: number;
+  starts_at: string;
+  ends_at: string;
+  max_uses: number | null;
+  uses: number;
+  active: boolean;
+};
+
+const PROMO_COLUMNS = "id, code, description, percent, starts_at, ends_at, max_uses, uses, active";
+
+const toPromo = (r: PromoRow): OperatorPromo => ({
+  id: r.id,
+  code: r.code,
+  description: r.description,
+  percent: r.percent,
+  startsAt: r.starts_at,
+  endsAt: r.ends_at,
+  maxUses: r.max_uses,
+  uses: r.uses,
+  active: r.active,
+});
+
+export async function listPromos(): Promise<OperatorPromo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("promo_codes").select(PROMO_COLUMNS).order("starts_at", { ascending: false }).returns<PromoRow[]>();
+  if (error) throw new OperatorDataError("promo codes", error);
+  return (data ?? []).map(toPromo);
+}
+
+export async function getPromo(id: string): Promise<OperatorPromo | null> {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("promo_codes").select(PROMO_COLUMNS).eq("id", id).maybeSingle<PromoRow>();
+  if (error) throw new OperatorDataError("this promo code", error);
+  return data ? toPromo(data) : null;
+}

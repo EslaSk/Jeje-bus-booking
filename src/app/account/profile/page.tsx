@@ -6,6 +6,7 @@ import { ProfileForm } from "@/components/auth/profile-form";
 import { getPassengerSession } from "@/lib/auth/passenger";
 import { PROFILE, safeNext, SIGN_IN, withNext } from "@/lib/auth/paths";
 import { maskId } from "@/lib/identity";
+import { normalizeReferralCode } from "@/lib/referral";
 
 export const metadata: Metadata = { title: "Your details", robots: { index: false } };
 
@@ -34,7 +35,14 @@ async function ProfileBody({ searchParams }: { searchParams: Promise<Record<stri
             : "Add your phone and ID so you can book."
         }
       >
-        <ProfileForm mode="create" next={next} initial={{ fullName: session.suggestedName }} />
+        <ProfileForm
+          mode="create"
+          next={next}
+          initial={{
+            fullName: session.suggestedName,
+            referralCode: normalizeReferralCode(params.ref) ?? normalizeReferralCode(session.suggestedReferral) ?? "",
+          }}
+        />
       </AuthShell>
     );
   }

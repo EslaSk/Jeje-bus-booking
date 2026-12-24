@@ -30,3 +30,10 @@ export function splitAccountTrips(bookings: AccountBooking[], now: number | Date
 export function rebookHref(booking: Pick<AccountBooking, "origin" | "destination" | "vehicleTypeSlug">, date: string): string {
   return searchHref({ from: booking.origin, to: booking.destination, date, vehicle: booking.vehicleTypeSlug });
 }
+
+/** The account's trips in the shape the loyalty rules need: paid bookings only (cancelled ones never count). */
+export function loyaltyTrips(bookings: AccountBooking[]): { departedAt: string; paidNgn: number }[] {
+  return bookings
+    .filter((b) => b.status === "paid" && b.amountPaidNgn !== null)
+    .map((b) => ({ departedAt: b.departureAt, paidNgn: b.amountPaidNgn ?? 0 }));
+}

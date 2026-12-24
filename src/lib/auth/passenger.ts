@@ -15,11 +15,13 @@ export type PassengerProfile = {
   idNumber: string;
   passportCountry: string | null;
   memberSince: string;
+  /** The code this passenger shares with friends. */
+  referralCode: string;
 };
 
 export type PassengerSession =
   | { status: "signed-out" }
-  | { status: "no-profile"; userId: string; email: string; suggestedName: string }
+  | { status: "no-profile"; userId: string; email: string; suggestedName: string; suggestedReferral: string }
   | { status: "passenger"; profile: PassengerProfile };
 
 type PassengerRow = {
@@ -31,6 +33,7 @@ type PassengerRow = {
   id_number: string;
   passport_country: string | null;
   created_at: string;
+  referral_code: string;
 };
 
 /**
@@ -47,7 +50,7 @@ export const getPassengerSession = cache(async (): Promise<PassengerSession> => 
 
   const { data, error } = await supabase
     .from("passengers")
-    .select("user_id, full_name, phone, nationality, id_type, id_number, passport_country, created_at")
+    .select("user_id, full_name, phone, nationality, id_type, id_number, passport_country, created_at, referral_code")
     .eq("user_id", user.id)
     .maybeSingle<PassengerRow>();
   if (error) throw new Error(`Could not load your account: ${error.message}`);
@@ -56,7 +59,8 @@ export const getPassengerSession = cache(async (): Promise<PassengerSession> => 
   if (!data) {
     const meta = user.user_metadata ?? {};
     const suggestedName = String(meta.full_name ?? meta.name ?? "").slice(0, 120);
-    return { status: "no-profile", userId: user.id, email, suggestedName };
+    const suggestedReferral = typeof meta.referral_code === "string" ? meta.referral_code.slice(0, 6) : "";
+    return { status: "no-profile", userId: user.id, email, suggestedName, suggestedReferral };
   }
   return {
     status: "passenger",
@@ -70,6 +74,7 @@ export const getPassengerSession = cache(async (): Promise<PassengerSession> => 
       idNumber: data.id_number,
       passportCountry: data.passport_country,
       memberSince: data.created_at,
+      referralCode: data.referral_code,
     },
   };
 });

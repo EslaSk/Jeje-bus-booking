@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/operator/trips", label: "Trips" },
   { href: "/operator/routes", label: "Routes" },
   { href: "/operator/vehicles", label: "Vehicles" },
+  { href: "/operator/promos", label: "Promo codes" },
 ];
 
 /** Highlights the current section. usePathname is runtime data, so wrap this in Suspense. */

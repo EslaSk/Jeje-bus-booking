@@ -48,6 +48,16 @@ export type Booking = {
   refundNgn: number | null;
   /** Seats a cancelled booking had; its tickets are released. */
   cancelledSeats: string[];
+  /** Price breakdown stored at payment (null subtotal: paid before discounts existed). */
+  pricing: {
+    subtotalNgn: number | null;
+    loyaltyPercent: number;
+    promoPercent: number;
+    discountNgn: number;
+    upgradeDiscountNgn: number;
+  };
+  /** The promo code applied to this booking, if any. */
+  promo: { code: string; percent: number; description: string } | null;
   trip: {
     id: string;
     departureAt: string;
@@ -80,6 +90,12 @@ type BookingRow = {
   cancelled_at?: string | null;
   refund_ngn?: number | null;
   cancelled_seats?: string[] | null;
+  subtotal_ngn?: number | null;
+  loyalty_percent?: number | null;
+  promo_percent?: number | null;
+  discount_ngn?: number | null;
+  upgrade_discount_ngn?: number | null;
+  promo?: { code: string; percent: number; description: string } | null;
   trip: {
     id: string;
     departure_at: string;
@@ -113,6 +129,14 @@ export function toBooking(row: BookingRow): Booking {
     cancelledAt: row.cancelled_at ?? null,
     refundNgn: row.refund_ngn ?? null,
     cancelledSeats: row.cancelled_seats ?? [],
+    pricing: {
+      subtotalNgn: row.subtotal_ngn ?? null,
+      loyaltyPercent: row.loyalty_percent ?? 0,
+      promoPercent: row.promo_percent ?? 0,
+      discountNgn: row.discount_ngn ?? 0,
+      upgradeDiscountNgn: row.upgrade_discount_ngn ?? 0,
+    },
+    promo: row.promo ?? null,
     trip: {
       id: row.trip.id,
       departureAt: row.trip.departure_at,

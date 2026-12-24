@@ -4,7 +4,7 @@
  * by the caller), never raw SQL.
  */
 export type DbError = { code?: string; message?: string; details?: string | null };
-export type Entity = "route" | "vehicle" | "trip";
+export type Entity = "route" | "vehicle" | "trip" | "promo code";
 
 export function friendlyDbError(entity: Entity, error: DbError, action: "save" | "delete" = "save"): string {
   const text = `${error.message ?? ""} ${error.details ?? ""}`;
@@ -14,12 +14,14 @@ export function friendlyDbError(entity: Entity, error: DbError, action: "save" |
       if (text.includes("routes_unique_pair")) return "A route between these two cities already exists.";
       if (text.includes("plate_number")) return "Another vehicle already has this plate number.";
       if (text.includes("trips_vehicle_departure_unique")) return "This vehicle already has a trip at that exact time.";
+      if (text.includes("promo_codes_code_key")) return "Another promo code already uses this code.";
       return `This ${entity} already exists.`;
     case "23503": // foreign_key_violation
     case "23001": // restrict_violation (ON DELETE RESTRICT)
       if (action === "delete") {
         if (entity === "route") return "This route has trips. Delete or move those trips first.";
         if (entity === "vehicle") return "This vehicle is scheduled on trips. Move or delete those trips first.";
+        if (entity === "promo code") return "This code has been used on bookings, so it can't be deleted. Switch it off instead.";
         return "This trip has bookings, so it can't be deleted. Change its time or vehicle instead.";
       }
       return "The route or vehicle you chose no longer exists. Reload and try again.";

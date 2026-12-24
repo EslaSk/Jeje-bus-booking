@@ -8,6 +8,7 @@ import { getAccessibleBooking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
 import { validateName, validateProfile, type ProfileErrors } from "@/lib/identity";
 import { isValidEmail, normalizeNigerianPhone } from "@/lib/passenger";
+import { normalizeReferralCode, referralErrorMessage } from "@/lib/referral";
 import { quoteRefund } from "@/lib/refunds";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -66,6 +67,7 @@ export async function registerPassenger(_prev: AuthFormState, formData: FormData
   const password = text(formData, "password");
   const agreed = formData.get("agree") === "on";
   const next = safeNext(formData.get("next"));
+  const referralCode = normalizeReferralCode(formData.get("ref"));
   const values = { fullName, email };
 
   const fieldErrors: Record<string, string> = {};
@@ -83,7 +85,8 @@ export async function registerPassenger(_prev: AuthFormState, formData: FormData
     email,
     password,
     options: {
-      data: { full_name: name.ok ? name.value : "" },
+      // The friend's referral code rides along until the profile is saved.
+      data: { full_name: name.ok ? name.value : "", ...(referralCode ? { referral_code: referralCode } : {}) },
       // After the email link: finish the profile, then carry on where they were.
       emailRedirectTo: `${origin}${withNext(AUTH_CALLBACK, withNext(PROFILE, next))}`,
     },
@@ -171,12 +174,23 @@ export async function saveProfile(_prev: AuthFormState, formData: FormData): Pro
     passportNumber: text(formData, "passportNumber"),
     passportCountry: text(formData, "passportCountry"),
   };
+  const rawReferral = text(formData, "referralCode").trim();
   // Never echo the identity number back into the page.
-  const values = { fullName: input.fullName, phone: input.phone, nationality: input.nationality, passportCountry: input.passportCountry };
+  const values = { fullName: input.fullName, phone: input.phone, nationality: input.nationality, passportCountry: input.passportCountry, referralCode: rawReferral };
   const firstTime = session.status === "no-profile";
   const checked = validateProfile(input, { identity: firstTime });
-  if (!checked.ok) return { fieldErrors: checked.errors as Record<string, string>, values };
+  const referralCode = firstTime && rawReferral ? normalizeReferralCode(rawReferral) : null;
+  const referralError = firstTime && rawReferral && !referralCode ? referralErrorMessage("UNKNOWN_CODE") : undefined;
+  if (!checked.ok || referralError) {
+    return { fieldErrors: { ...(checked.ok ? {} : (checked.errors as Record<string, string>)), ...(referralError ? { referralCode: referralError } : {}) }, values };
+  }
   const p = checked.value;
+
+  // Check the friend's code before saving, so a typo can be fixed on the spot.
+  if (referralCode) {
+    const problem = await checkReferralCode(referralCode, firstTime ? session.userId : "");
+    if (problem) return { fieldErrors: { referralCode: referralErrorMessage(problem) }, values };
+  }
 
   const supabase = await createClient();
   if (firstTime) {
@@ -200,6 +214,7 @@ export async function saveProfile(_prev: AuthFormState, formData: FormData): Pro
       console.error("passenger insert failed:", error.code, error.message);
       return { error: "We couldn't save your details just now. Please try again.", values };
     }
+    if (referralCode) await claimReferral(session.userId, referralCode);
   } else {
     const { error } = await supabase
       .from("passengers")
@@ -211,6 +226,34 @@ export async function saveProfile(_prev: AuthFormState, formData: FormData): Pro
     }
   }
   redirect(firstTime ? next : `${ACCOUNT}?notice=profile`);
+}
+
+/** null when the code belongs to another passenger, else the refusal code. */
+async function checkReferralCode(code: string, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await createServiceClient()
+      .from("passengers")
+      .select("user_id")
+      .eq("referral_code", code)
+      .maybeSingle<{ user_id: string }>();
+    if (error) throw new Error(error.message);
+    if (!data) return "UNKNOWN_CODE";
+    return data.user_id === userId ? "OWN_CODE" : null;
+  } catch (e) {
+    // Referrals are a bonus: never block sign-up on them.
+    console.error("referral check failed:", (e as Error).message);
+    return null;
+  }
+}
+
+async function claimReferral(userId: string, code: string): Promise<void> {
+  try {
+    const { data, error } = await createServiceClient().rpc("claim_referral", { p_user_id: userId, p_code: code });
+    if (error) throw new Error(error.message);
+    if (data !== "ok") console.warn("claim_referral:", data);
+  } catch (e) {
+    console.error("claim_referral failed:", (e as Error).message);
+  }
 }
 
 // --- Saved travellers --------------------------------------------------------------

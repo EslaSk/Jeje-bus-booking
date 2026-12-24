@@ -1,6 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { createClient } from "@supabase/supabase-js";
-import { E2E_PASSENGER } from "./passenger";
+import { E2E_PASSENGER, E2E_PROMO } from "./passenger";
 
 /**
  * Booking needs a passenger account, so the tests use one ready-made,
@@ -44,4 +44,24 @@ export default async function globalSetup() {
     { onConflict: "user_id", ignoreDuplicates: true },
   );
   if (profileError) throw profileError;
+
+  // Start every run as a new Starter member: earlier test bookings are kept for
+  // the operator but unlinked, so they don't earn loyalty or use up promo codes.
+  const { error: unlinkError } = await admin.from("bookings").update({ passenger_id: null }).eq("passenger_id", user.id);
+  if (unlinkError) throw unlinkError;
+
+  // A test promo code that never runs out.
+  const { error: promoError } = await admin.from("promo_codes").upsert(
+    {
+      code: E2E_PROMO.code,
+      description: "Automated test code",
+      percent: E2E_PROMO.percent,
+      starts_at: "2026-01-01T00:00:00Z",
+      ends_at: "2099-01-01T00:00:00Z",
+      max_uses: null,
+      active: true,
+    },
+    { onConflict: "code" },
+  );
+  if (promoError) throw promoError;
 }

@@ -2,7 +2,9 @@
  * Input checks for the operator console forms. The database enforces the same
  * rules (and more); these give clear messages before a round trip.
  */
-import { lagosLocalToUtc } from "../time";
+import { MAX_COMBINED_DISCOUNT_PERCENT } from "../pricing";
+import { normalizePromoCode } from "../promo";
+import { addDays, isDateString, lagosLocalToUtc } from "../time";
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
 export type Parsed<T, K extends string> = { ok: true; value: T } | { ok: false; errors: FieldErrors<K> };
@@ -123,4 +125,58 @@ export function parseTripForm(
 
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, value: { routeId, vehicleId, departureAt: departureAt!, pricePerSeatNgn: price! } };
+}
+
+// --- Promo codes -----------------------------------------------------------------
+
+export type PromoField = "code" | "description" | "percent" | "startDate" | "endDate" | "maxUses";
+export type PromoInput = {
+  code: string;
+  description: string;
+  percent: number;
+  /** UTC instants: the start of the first day and the end of the last day, in Lagos. */
+  startsAt: string;
+  endsAt: string;
+  maxUses: number | null;
+  active: boolean;
+};
+
+/** Dates are whole Lagos days: a code runs from 00:00 on the start date to 24:00 on the end date. */
+export function parsePromoForm(input: Input): Parsed<PromoInput, PromoField> {
+  const errors: FieldErrors<PromoField> = {};
+  const code = normalizePromoCode(text(input, "code"));
+  const description = text(input, "description");
+  const percent = parseWholeNumber(text(input, "percent"));
+  const startDate = text(input, "startDate");
+  const endDate = text(input, "endDate");
+  const rawMax = text(input, "maxUses");
+  const maxUses = rawMax === "" ? null : parseWholeNumber(rawMax);
+
+  if (!code) errors.code = "Use 4 to 20 letters and numbers, for example SALLAH27.";
+  if (description.length < 3 || description.length > 120) errors.description = "Describe the offer in 3 to 120 characters.";
+  if (percent === null || percent < 1 || percent > MAX_COMBINED_DISCOUNT_PERCENT) {
+    errors.percent = `Use a whole percent from 1 to ${MAX_COMBINED_DISCOUNT_PERCENT}. Loyalty + promo never go above ${MAX_COMBINED_DISCOUNT_PERCENT}%.`;
+  }
+  const startsAt = isDateString(startDate) ? lagosLocalToUtc(startDate, "00:00") : null;
+  const endsAt = isDateString(endDate) ? lagosLocalToUtc(addDays(endDate, 1), "00:00") : null;
+  if (!startsAt) errors.startDate = "Pick the first day.";
+  if (!endsAt) errors.endDate = "Pick the last day.";
+  else if (startsAt && endDate < startDate) errors.endDate = "The last day can't be before the first day.";
+  if (rawMax !== "" && (maxUses === null || maxUses < 1 || maxUses > 1_000_000)) {
+    errors.maxUses = "Leave empty for no limit, or use a whole number from 1.";
+  }
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      code: code!,
+      description,
+      percent: percent!,
+      startsAt: startsAt!,
+      endsAt: endsAt!,
+      maxUses,
+      active: input.active === "on",
+    },
+  };
 }

@@ -52,7 +52,7 @@ export function SignInForm({ next }: { next?: string }) {
   );
 }
 
-export function RegisterForm({ next }: { next?: string }) {
+export function RegisterForm({ next, referralCode }: { next?: string; referralCode?: string }) {
   const [state, action] = useActionState<AuthFormState, FormData>(registerPassenger, {});
   const formId = useId();
   const e = state.fieldErrors ?? {};
@@ -61,6 +61,7 @@ export function RegisterForm({ next }: { next?: string }) {
     <form action={action} noValidate className="space-y-4">
       <FormError message={state.error} />
       {next && <input type="hidden" name="next" value={next} />}
+      {referralCode && <input type="hidden" name="ref" value={referralCode} />}
       <div key={`${state.values?.email ?? ""}|${state.values?.fullName ?? ""}`} className="space-y-4">
         <TextField formId={formId} name="fullName" label="Full name" autoComplete="name" defaultValue={state.values?.fullName} error={e.fullName} />
         <TextField formId={formId} name="email" label="Email" type="email" inputMode="email" autoComplete="email" defaultValue={state.values?.email} error={e.email} />

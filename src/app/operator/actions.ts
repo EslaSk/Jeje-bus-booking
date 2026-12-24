@@ -7,6 +7,7 @@ import { friendlyDbError, type DbError, type Entity } from "@/lib/operator/db-er
 import { loginHref, OPERATOR_HOME, safeOperatorPath } from "@/lib/operator/paths";
 import {
   formToObject,
+  parsePromoForm,
   parseRouteForm,
   parseTripForm,
   parseVehicleForm,
@@ -112,6 +113,43 @@ export async function deleteRoute(routeId: string): Promise<FormState> {
   if (error) return failure("route", error, "delete");
   if (!data?.length) return GONE("route");
   redirect(`${OPERATOR_HOME}/routes?deleted=1`);
+}
+
+// --- Promo codes -------------------------------------------------------------------
+
+export async function savePromo(promoId: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOperator();
+  const values = typed(formData);
+  const parsed = parsePromoForm(formToObject(formData));
+  if (!parsed.ok) return { fieldErrors: parsed.errors, values };
+
+  const p = parsed.value;
+  const row = {
+    code: p.code,
+    description: p.description,
+    percent: p.percent,
+    starts_at: p.startsAt,
+    ends_at: p.endsAt,
+    max_uses: p.maxUses,
+    active: p.active,
+  };
+  const supabase = await createClient();
+  const query = promoId && isUuid(promoId) ? supabase.from("promo_codes").update(row).eq("id", promoId) : supabase.from("promo_codes").insert(row);
+  const { data, error } = await query.select("id");
+  if (error) return failure("promo code", error, "save", values);
+  if (!data?.length) return GONE("promo code");
+  redirect(`${OPERATOR_HOME}/promos?saved=${data[0].id}`);
+}
+
+export async function deletePromo(promoId: string): Promise<FormState> {
+  await requireOperator();
+  if (!isUuid(promoId)) return GONE("promo code");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("promo_codes").delete().eq("id", promoId).select("id");
+  if (error) return failure("promo code", error, "delete");
+  // RLS only lets unused codes go.
+  if (!data?.length) return { error: "This code has been used on bookings, so it can't be deleted. Switch it off instead." };
+  redirect(`${OPERATOR_HOME}/promos?deleted=1`);
 }
 
 // --- Vehicles ------------------------------------------------------------------

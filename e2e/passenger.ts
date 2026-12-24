@@ -6,3 +6,6 @@ export const E2E_PASSENGER = {
   phone: "+2348031234567",
   nin: "00000000001",
 };
+
+/** Created by global setup: 10% off, never ends. */
+export const E2E_PROMO = { code: "E2ETEST10", percent: 10 } as const;

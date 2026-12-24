@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { friendlyDbError } from "./db-errors";
-import { normalizePlate, parseRouteForm, parseTripForm, parseVehicleForm, parseWholeNumber } from "./validation";
+import { normalizePlate, parsePromoForm, parseRouteForm, parseTripForm, parseVehicleForm, parseWholeNumber } from "./validation";
 
 const ROUTE_ID = "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed";
 const VEHICLE_ID = "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed";
@@ -130,5 +130,36 @@ describe("friendlyDbError", () => {
 
   it("never echoes raw database text for unknown errors", () => {
     expect(friendlyDbError("trip", { code: "XX000", message: "internal: relation foo" })).toBe("We couldn't save this trip. Please try again.");
+  });
+});
+
+describe("parsePromoForm", () => {
+  const good = { code: " sallah-27 ", description: "Sallah: 15% off", percent: "15", startDate: "2027-03-18", endDate: "2027-03-22", maxUses: "", active: "on" };
+
+  it("runs whole Lagos days and normalises the code", () => {
+    const r = parsePromoForm(good);
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        code: "SALLAH27",
+        description: "Sallah: 15% off",
+        percent: 15,
+        startsAt: "2027-03-17T23:00:00.000Z",
+        endsAt: "2027-03-22T23:00:00.000Z",
+        maxUses: null,
+        active: true,
+      },
+    });
+  });
+
+  it("allows a one-day code and a use limit", () => {
+    const r = parsePromoForm({ ...good, endDate: good.startDate, maxUses: "200", active: undefined });
+    expect(r.ok && r.value).toMatchObject({ maxUses: 200, active: false });
+  });
+
+  it("refuses more than 20%, bad codes, backwards dates, and bad limits", () => {
+    const r = parsePromoForm({ ...good, code: "X!", percent: "25", endDate: "2027-03-01", maxUses: "0" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["code", "endDate", "maxUses", "percent"]);
   });
 });

@@ -87,6 +87,9 @@ export function Checkout({
       setPhase({ kind: "expired" });
     } else if (outcome.error === "details_missing") {
       setPhase({ kind: "failed", message: "Add passenger details before paying." });
+    } else if (outcome.error === "price_changed") {
+      // Nothing was charged; a refresh shows the current price.
+      setPhase({ kind: "failed", message: "The price changed (a code or discount no longer applies). Nothing was charged. Refresh the page to see the new total." });
     } else {
       setPhase({
         kind: "failed",
