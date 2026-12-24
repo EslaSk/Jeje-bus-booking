@@ -95,8 +95,8 @@ async function TripOverview({
         </section>
       ) : (
         <SeatPicker
-          // Start fresh whenever this device's hold changes (made, replaced, cancelled, or expired)
-          key={ownHold?.status === "held" ? ownHold.reference : "no-hold"}
+          // Start fresh whenever this device's hold changes (made, replaced, cancelled, or expired), or after signing in
+          key={ownHold?.status === "held" ? ownHold.reference : `no-hold:${initialSeats.join(",")}:${session.status}`}
           layout={seatMap.layout}
           hasToilet={seatMap.hasToilet}
           occupied={seatMap.occupied}

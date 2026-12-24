@@ -47,7 +47,7 @@ export async function signInAsPassenger(page: Page) {
   await page.getByLabel("Password").fill(E2E_PASSENGER.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(/\/trips\/[^/?]+\?seats=/);
-  await expect(page.getByTestId("seats-restored")).toContainText("We kept your");
+  await expect(page.getByTestId("seats-restored").filter({ visible: true })).toContainText("We kept your");
 }
 
 /**
@@ -66,20 +66,23 @@ export async function holdAndGoToPayment(page: Page) {
   await page.waitForURL(/\/book\/JJ-[A-Z0-9]{6}$/);
   const reference = page.url().split("/").pop()!;
 
-  await page.getByLabel("Full name").fill("Ada Obi");
-  await page.getByLabel("Phone (+234)").fill("0803 123 4567");
-  await page.getByLabel("Email").fill("ada@example.com");
-  await page.getByRole("button", { name: "Save details" }).click();
-  await expect(page.getByText("Details saved to your tickets")).toBeVisible();
+  // Next keeps recently visited pages (like sign-in) mounted but hidden, so work in the visible page.
+  const main = page.locator("main:visible");
+  await main.getByLabel("Full name").fill("Ada Obi");
+  await main.getByLabel("Phone (+234)").fill("0803 123 4567");
+  await main.getByLabel("Email").fill("ada@example.com");
+  await main.getByRole("button", { name: /^(Save|Update) details$/ }).click();
+  await expect(main.getByText("Details saved to your tickets")).toBeVisible();
 
-  await page.getByRole("link", { name: "Continue to payment" }).click();
+  await main.getByRole("link", { name: "Continue to payment" }).click();
   await page.waitForURL(new RegExp(`/book/${reference}/pay$`));
   await expect(page.getByTestId("demo-banner")).toContainText("Demo mode: no money is charged.");
   return reference;
 }
 
 export async function fillCard(page: Page, number: string) {
-  await page.getByLabel("Card number").fill(number);
-  await page.getByLabel("Expiry (MM/YY)").fill("12/39");
-  await page.getByLabel("CVV").fill("123");
+  const main = page.locator("main:visible");
+  await main.getByLabel("Card number").fill(number);
+  await main.getByLabel("Expiry (MM/YY)").fill("12/39");
+  await main.getByLabel("CVV").fill("123");
 }
