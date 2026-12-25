@@ -7,5 +7,13 @@ export const E2E_PASSENGER = {
   nin: "00000000001",
 };
 
-/** Created by global setup: 10% off, never ends. */
-export const E2E_PROMO = { code: "E2ETEST10", percent: 10 } as const;
+/**
+ * Created by global setup: 10% off, never ends. One code per Playwright
+ * project, because each passenger may use a code only once and the projects
+ * share the test passenger.
+ */
+export const E2E_PROMO = { percent: 10, codes: ["E2EDESKTOP10", "E2EPHONE10"] } as const;
+
+export function e2ePromoCode(projectName: string): string {
+  return projectName === "phone" ? "E2EPHONE10" : "E2EDESKTOP10";
+}

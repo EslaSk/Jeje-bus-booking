@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fillCard, holdAndGoToPayment, openFirstTrip, pickSeats, skipIntro, TEST_CARD_SUCCESS } from "./helpers";
-import { E2E_PASSENGER, E2E_PROMO } from "./passenger";
+import { E2E_PASSENGER, e2ePromoCode } from "./passenger";
 
 test.beforeEach(async ({ page }) => {
   await skipIntro(page);
@@ -8,7 +8,8 @@ test.beforeEach(async ({ page }) => {
 
 const naira = (text: string) => Number(text.replace(/[^0-9]/g, ""));
 
-test("a promo code takes 10% off, and the paid booking keeps the breakdown", async ({ page }) => {
+test("a promo code takes 10% off, and the paid booking keeps the breakdown", async ({ page }, testInfo) => {
+  const promoCode = e2ePromoCode(testInfo.project.name);
   await openFirstTrip(page, "Abuja", "Kano");
   await pickSeats(page, 2);
   const reference = await holdAndGoToPayment(page);
@@ -21,9 +22,9 @@ test("a promo code takes 10% off, and the paid booking keeps the breakdown", asy
   await main.getByRole("button", { name: "Apply" }).click();
   await expect(main.getByRole("alert").filter({ hasText: "isn't valid" })).toBeVisible();
 
-  await main.getByLabel("Have a promo code?").fill(E2E_PROMO.code.toLowerCase());
+  await main.getByLabel("Have a promo code?").fill(promoCode.toLowerCase());
   await main.getByRole("button", { name: "Apply" }).click();
-  await expect(main.getByTestId("promo-applied")).toHaveText(E2E_PROMO.code);
+  await expect(main.getByTestId("promo-applied")).toHaveText(promoCode);
   const discount = naira(await main.getByTestId("discount").textContent() ?? "");
   expect(discount).toBe(Math.floor(before / 10));
   await expect(main.getByTestId("booking-total")).toHaveText(new RegExp((before - discount).toLocaleString("en-NG")));

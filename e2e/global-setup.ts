@@ -52,15 +52,15 @@ export default async function globalSetup() {
 
   // A test promo code that never runs out.
   const { error: promoError } = await admin.from("promo_codes").upsert(
-    {
-      code: E2E_PROMO.code,
+    E2E_PROMO.codes.map((code) => ({
+      code,
       description: "Automated test code",
       percent: E2E_PROMO.percent,
       starts_at: "2026-01-01T00:00:00Z",
       ends_at: "2099-01-01T00:00:00Z",
       max_uses: null,
       active: true,
-    },
+    })),
     { onConflict: "code" },
   );
   if (promoError) throw promoError;
