@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { formatShortDate, formatTime } from "../time";
 import { DEFAULT_LIMITS, type ScheduledTrip, type ScheduleLimits } from "./schedule";
+import { averageStars, type TripUpdate, type TripUpdateKind } from "../trip-status";
 import { parseLayout, type OccupiedStatus, type SeatLayout } from "../seats";
 import { createClient } from "../supabase/server";
 import { isUuid } from "../trips";
@@ -454,4 +455,42 @@ export async function getTripDriver(tripId: string): Promise<OperatorDriver | nu
     .maybeSingle<{ drivers: DriverRow | null }>();
   if (error) throw new OperatorDataError("this trip's driver", error);
   return data?.drivers ? toDriver(data.drivers) : null;
+}
+
+// --- Trip updates, ratings, waitlist ---------------------------------------------
+
+export type OperatorTripUpdate = TripUpdate & { id: string; emailedAt: string | null };
+
+export async function getTripUpdates(tripId: string): Promise<OperatorTripUpdate[]> {
+  if (!isUuid(tripId)) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trip_updates")
+    .select("id, kind, delay_minutes, message, created_at, emailed_at")
+    .eq("trip_id", tripId)
+    .order("created_at", { ascending: false })
+    .limit(20)
+    .returns<{ id: string; kind: TripUpdateKind; delay_minutes: number | null; message: string | null; created_at: string; emailed_at: string | null }[]>();
+  if (error) throw new OperatorDataError("trip updates", error);
+  return (data ?? []).map((u) => ({ id: u.id, kind: u.kind, delayMinutes: u.delay_minutes, message: u.message, createdAt: u.created_at, emailedAt: u.emailed_at }));
+}
+
+export type TripFeedback = { average: number | null; count: number; comments: { stars: number; comment: string; createdAt: string }[]; waiting: number };
+
+/** Ratings and waitlist size for one trip. */
+export async function getTripFeedback(tripId: string): Promise<TripFeedback> {
+  if (!isUuid(tripId)) return { average: null, count: 0, comments: [], waiting: 0 };
+  const supabase = await createClient();
+  const [ratings, waitlist] = await Promise.all([
+    supabase.from("trip_ratings").select("stars, comment, created_at").eq("trip_id", tripId).order("created_at", { ascending: false }).limit(200),
+    supabase.from("trip_waitlist").select("passenger_id", { count: "exact", head: true }).eq("trip_id", tripId).is("notified_at", null),
+  ]);
+  if (ratings.error) throw new OperatorDataError("ratings", ratings.error);
+  const rows = (ratings.data ?? []) as { stars: number; comment: string | null; created_at: string }[];
+  return {
+    average: averageStars(rows.map((r) => r.stars)),
+    count: rows.length,
+    comments: rows.filter((r) => r.comment).slice(0, 5).map((r) => ({ stars: r.stars, comment: r.comment!, createdAt: r.created_at })),
+    waiting: waitlist.count ?? 0,
+  };
 }

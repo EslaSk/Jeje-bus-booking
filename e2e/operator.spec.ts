@@ -71,7 +71,16 @@ test("an operator schedules a trip, passengers can find it, and the operator del
   await expect(passenger.getByText("₦6,250").first()).toBeVisible();
   await passenger.close();
 
-  // Clean up through the console.
+  // Post a delay: it shows as the trip's status.
+  await page.goto(tripPage);
+  const updates = main.getByTestId("trip-update-form");
+  await updates.getByText("Delayed", { exact: true }).click();
+  await updates.getByLabel("Delay (minutes)").fill("30");
+  await updates.getByLabel("Message (optional)").fill("Waiting for a connecting coach");
+  await updates.getByRole("button", { name: "Post update" }).click();
+  await expect(main.getByTestId("operator-trip-status")).toHaveText("Delayed 30 min");
+
+    // Clean up through the console.
   await page.goto(tripPage);
   await main.getByRole("button", { name: "Delete trip" }).click();
   await main.getByRole("button", { name: "Yes, delete trip" }).click();

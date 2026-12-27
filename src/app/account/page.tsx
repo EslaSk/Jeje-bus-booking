@@ -11,7 +11,8 @@ import { requirePassenger, siteOrigin, type PassengerProfile } from "@/lib/auth/
 import { ACCOUNT, MESSAGES, REGISTER } from "@/lib/auth/paths";
 import { getMyReferrals, type Referrals } from "@/lib/booking-quote";
 import { computeLoyalty, LOYALTY_LEVELS, type LoyaltySummary } from "@/lib/loyalty";
-import { listAccountBookings, type AccountBooking } from "@/lib/bookings";
+import { listAccountBookings, myTripStatuses, myWaitlist, type AccountBooking, type WaitlistEntry } from "@/lib/bookings";
+import { tripStatus, type TripUpdate } from "@/lib/trip-status";
 import { maskId } from "@/lib/identity";
 import { formatNaira } from "@/lib/money";
 import { formatNigerianPhone } from "@/lib/passenger";
@@ -46,7 +47,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   const supabase = await createClient();
-  const [bookings, referrals, origin, saved, threads] = await Promise.all([
+  const [bookings, referrals, origin, saved, threads, statuses, waitlist] = await Promise.all([
     listAccountBookings(profile.userId),
     getMyReferrals(),
     siteOrigin(),
@@ -60,6 +61,8 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
         return data ?? [];
       }),
     listMyThreads(),
+    myTripStatuses(),
+    myWaitlist(),
   ]);
   const unread = threads.filter(hasUnreadReply).length;
   await io(); // upcoming vs past depends on the current time
@@ -124,7 +127,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
         ) : (
           <ul className="space-y-3">
             {trips.upcoming.map((b) => (
-              <TripRow key={b.bookingId} booking={b}>
+              <TripRow key={b.bookingId} booking={b} update={statuses.get(b.tripId)}>
                 <Link href={`/bookings/${b.reference}`} className="btn-primary px-4 py-2 text-sm">
                   <TicketIcon className="size-4" />
                   Tickets
@@ -138,6 +141,8 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
           </ul>
         )}
       </section>
+
+      {waitlist.length > 0 && <WaitlistSection entries={waitlist} />}
 
       <section aria-labelledby="past-title" className="space-y-3">
         <h2 id="past-title" className="font-display text-xl font-semibold">
@@ -360,14 +365,35 @@ function Stat({ label, value, detail, testId }: { label: string; value: number |
   );
 }
 
-function TripRow({ booking: b, muted = false, children }: { booking: AccountBooking; muted?: boolean; children: React.ReactNode }) {
+function TripRow({
+  booking: b,
+  muted = false,
+  update,
+  children,
+}: {
+  booking: AccountBooking;
+  muted?: boolean;
+  /** The latest timing update from the terminal (upcoming trips). */
+  update?: TripUpdate;
+  children: React.ReactNode;
+}) {
+  const status = update ? tripStatus(b.departureAt, null, [update]) : null;
   return (
     <li className={`card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${muted ? "opacity-70" : ""}`} data-testid="account-trip">
       <div className="flex items-start gap-4">
         <VehicleGlyph slug={b.vehicleTypeSlug} className="mt-1 h-5 w-10 shrink-0 text-accent" />
         <div>
-          <p className="font-display text-lg font-semibold">
+          <p className="flex flex-wrap items-center gap-2 font-display text-lg font-semibold">
             {b.origin} → {b.destination}
+            {status && status.label !== "On time" && (
+              <span
+                className={`rounded-full border px-2 py-0.5 font-sans text-xs font-medium ${status.tone === "warn" ? "border-held/50 text-held" : "border-white/15 text-mist-300"}`}
+                data-testid="account-trip-status"
+              >
+                {status.label}
+                {status.tone === "warn" && ` · now ${formatTime(status.expectedDepartureAt)}`}
+              </span>
+            )}
           </p>
           <p className="text-sm text-mist-400">
             {formatShortDate(b.departureAt)} · {formatTime(b.departureAt)} · {b.originTerminal}
@@ -434,5 +460,33 @@ function AccountSkeleton() {
       <div className="skeleton h-40" />
       <div className="skeleton h-40" />
     </div>
+  );
+}
+
+function WaitlistSection({ entries }: { entries: WaitlistEntry[] }) {
+  return (
+    <section aria-labelledby="waitlist-title" className="space-y-3">
+      <h2 id="waitlist-title" className="font-display text-xl font-semibold">
+        Waiting for seats
+      </h2>
+      <ul className="space-y-2.5" data-testid="account-waitlist">
+        {entries.map((w) => (
+          <li key={w.tripId} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">
+                {w.origin} → {w.destination}
+              </p>
+              <p className="text-sm text-mist-400">
+                {formatShortDate(w.departureAt)} · {formatTime(w.departureAt)} · {w.seats} {w.seats === 1 ? "seat" : "seats"}
+                {w.notifiedAt ? " · seats came free, we emailed you" : " · we'll email you when seats free up"}
+              </p>
+            </div>
+            <Link href={w.notifiedAt ? `/trips/${w.tripId}` : `/trips/${w.tripId}/waitlist`} className="btn-ghost px-4 py-2 text-sm">
+              {w.notifiedAt ? "Choose seats" : "Manage"}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

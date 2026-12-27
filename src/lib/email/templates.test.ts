@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../bookings";
-import { confirmationEmail, reminderEmail, reminderWindow, supportReplyEmail } from "./templates";
+import { confirmationEmail, reminderEmail, reminderWindow, supportReplyEmail, tripUpdateEmail, waitlistEmail } from "./templates";
 
 const booking = {
   bookingId: "b1",
@@ -32,7 +32,11 @@ const booking = {
     vehicleTypeName: "Long-distance coach",
     vehicleName: "Coach 3",
     plateNumber: "KJA-214HA",
+    durationMinutes: 540,
+    driver: null,
+    updates: [],
   },
+  rating: null,
   tickets: [
     { seatNumber: "4A", ticketNumber: "TKT-AAAAA2" },
     { seatNumber: "4B", ticketNumber: "TKT-BBBBB2" },
@@ -82,5 +86,29 @@ describe("supportReplyEmail", () => {
     expect(e.html).toContain("Jibowu &amp; kept");
     expect(e.text).toContain("Hi Ada,");
     expect(e.text).toContain("https://jeje.test/account/messages/1");
+  });
+});
+
+describe("tripUpdateEmail", () => {
+  const base = { passengerName: "Ada Obi", reference: "JJ-4KQ9TX", origin: "Lagos", destination: "Abuja", originTerminal: "Jibowu", departureAt: "2026-12-30T06:30:00.000Z" };
+  it("gives the new departure time for a delay", () => {
+    const e = tripUpdateEmail({ ...base, update: { kind: "delayed", delayMinutes: 45, message: "Traffic at Berger" } }, "https://jeje.test");
+    expect(e.subject).toBe("Delayed: Lagos to Abuja, now about 08:15 (JJ-4KQ9TX)");
+    expect(e.text).toContain("instead of 07:30");
+    expect(e.text).toContain('"Traffic at Berger"');
+    expect(e.text).toContain("https://jeje.test/bookings/JJ-4KQ9TX");
+  });
+  it("words a notice without a time change", () => {
+    const e = tripUpdateEmail({ ...base, update: { kind: "notice", delayMinutes: null, message: "Board at gate 3" } }, "https://jeje.test");
+    expect(e.subject).toBe("Trip update: Lagos to Abuja (JJ-4KQ9TX)");
+    expect(e.html).toContain("Board at gate 3");
+  });
+});
+
+describe("waitlistEmail", () => {
+  it("links to the trip and says how many seats are free", () => {
+    const e = waitlistEmail({ fullName: "Wale Ade", tripId: "t1", origin: "Lagos", destination: "Ibadan", departureAt: "2026-12-30T06:30:00.000Z", seats: 2, seatsLeft: 3 }, "https://jeje.test");
+    expect(e.text).toContain("Hi Wale, 3 seats are now free");
+    expect(e.text).toContain("https://jeje.test/trips/t1");
   });
 });

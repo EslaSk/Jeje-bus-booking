@@ -58,11 +58,14 @@ describe("TripResults", () => {
     expect(within(cards[1]).getByText("Only 2 seats left")).toBeInTheDocument();
   });
 
-  it("puts sold-out trips last with no booking link", () => {
+  it("puts sold-out trips last, with a waitlist link instead of seats", () => {
     render(<TripResults trips={trips} />);
     const last = screen.getAllByRole("article")[2];
     expect(within(last).getAllByText("Sold out").length).toBeGreaterThan(0);
-    expect(within(last).queryByRole("link")).not.toBeInTheDocument();
+    const links = within(last).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", expect.stringMatching(/\/trips\/[^/]+\/waitlist$/));
+    expect(links[0]).toHaveAccessibleName(/Join the waitlist/);
   });
 
   it("filters by vehicle type with a pressed chip, and clears", async () => {

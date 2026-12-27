@@ -6,10 +6,22 @@ import { Suspense } from "react";
 import { deleteTrip } from "@/app/operator/actions";
 import { DeleteButton } from "@/components/operator/delete-button";
 import { TripSeatPanel } from "@/components/operator/trip-seat-panel";
+import { TripUpdateForm } from "@/components/operator/trip-updates-panel";
+import { deleteTripUpdate, postTripUpdate } from "@/app/operator/trip-update-actions";
+import { TRIP_UPDATE_LABELS, tripStatus } from "@/lib/trip-status";
 import { EmptyState, ListSkeleton, Notice, OccupancyBar, PageHeader } from "@/components/operator/ui";
 import { formatNaira } from "@/lib/money";
 import { requireOperator } from "@/lib/operator/auth";
-import { getOperatorSeatMap, getOperatorTrip, getTripBookings, getTripDriver, type TripBooking } from "@/lib/operator/data";
+import {
+  getOperatorSeatMap,
+  getOperatorTrip,
+  getRoute,
+  getTripBookings,
+  getTripDriver,
+  getTripFeedback,
+  getTripUpdates,
+  type TripBooking,
+} from "@/lib/operator/data";
 import { formatNigerianPhone } from "@/lib/passenger";
 import { formatLongDate, formatShortDate, formatTime, isPast, lagosDateString } from "@/lib/time";
 
@@ -36,14 +48,18 @@ async function TripDetail({
 }) {
   const { tripId } = await params;
   await requireOperator(`/operator/trips/${tripId}`);
-  const [trip, seatMap, bookings, driver, query] = await Promise.all([
+  const [trip, seatMap, bookings, driver, updates, feedback, query] = await Promise.all([
     getOperatorTrip(tripId),
     getOperatorSeatMap(tripId),
     getTripBookings(tripId),
     getTripDriver(tripId),
+    getTripUpdates(tripId),
+    getTripFeedback(tripId),
     searchParams,
   ]);
   if (!trip || !seatMap) notFound();
+  const route = await getRoute(trip.routeId);
+  const status = tripStatus(trip.departureAt, route?.durationMinutes ?? null, updates);
   await io();
   const departed = isPast(trip.departureAt);
   const day = lagosDateString(new Date(trip.departureAt));
@@ -103,6 +119,77 @@ async function TripDetail({
           </Link>
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="updates-title" className="card space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="updates-title" className="font-display text-lg font-semibold">
+              Trip status
+            </h2>
+            <p className="text-sm">
+              <span className="font-semibold" data-testid="operator-trip-status">
+                {status.label}
+              </span>
+              {status.expectedArrivalAt && <span className="text-mist-400"> · arrives about {formatTime(status.expectedArrivalAt)}</span>}
+            </p>
+          </div>
+          <TripUpdateForm action={postTripUpdate.bind(null, trip.tripId)} />
+          {updates.length > 0 && (
+            <ol className="space-y-2 border-t border-white/5 pt-3 text-sm" aria-label="Posted updates">
+              {updates.map((u) => (
+                <li key={u.id} className="flex items-start justify-between gap-3">
+                  <div>
+                    <p>
+                      <span className="font-medium">
+                        {u.kind === "delayed" ? `Delayed ${u.delayMinutes} min` : TRIP_UPDATE_LABELS[u.kind]}
+                      </span>
+                      {u.message && <span className="text-mist-300"> · {u.message}</span>}
+                    </p>
+                    <p className="text-xs text-mist-500">
+                      {formatTime(u.createdAt)}
+                      {u.emailedAt && " · emailed to passengers"}
+                    </p>
+                  </div>
+                  <form action={deleteTripUpdate.bind(null, trip.tripId, u.id)}>
+                    <button type="submit" className="text-xs text-mist-500 hover:text-danger" aria-label={`Remove update posted at ${formatTime(u.createdAt)}`}>
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section aria-labelledby="feedback-title" className="card space-y-3 p-5">
+          <h2 id="feedback-title" className="font-display text-lg font-semibold">
+            Feedback and waitlist
+          </h2>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-mist-500">Rating</dt>
+              <dd className="font-display text-xl font-semibold" data-testid="trip-rating">
+                {feedback.average === null ? "No ratings" : `${feedback.average.toFixed(1)} ★`}
+              </dd>
+              {feedback.count > 0 && <dd className="text-xs text-mist-400">{feedback.count} rating{feedback.count === 1 ? "" : "s"}</dd>}
+            </div>
+            <div>
+              <dt className="text-mist-500">Waiting for seats</dt>
+              <dd className="font-display text-xl font-semibold">{feedback.waiting}</dd>
+              <dd className="text-xs text-mist-400">emailed when seats free up</dd>
+            </div>
+          </dl>
+          {feedback.comments.length > 0 && (
+            <ul className="space-y-2 border-t border-white/5 pt-3 text-sm">
+              {feedback.comments.map((c) => (
+                <li key={c.createdAt}>
+                  <span className="text-held">{"★".repeat(c.stars)}</span> <span className="text-mist-200">{c.comment}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <section aria-labelledby="seat-status" className="space-y-3">
         <h2 id="seat-status" className="font-display text-lg font-semibold">

@@ -79,9 +79,13 @@ export function TripCard({ trip, index = 0 }: { trip: TripListing; index?: numbe
             <p className="text-xs text-mist-400">per seat</p>
           </div>
           {soldOut ? (
-            <span className="btn-primary" aria-disabled="true">
-              Sold out
-            </span>
+            <Link
+              href={`/trips/${trip.tripId}/waitlist`}
+              className="btn-ghost"
+              aria-label={`Sold out. Join the waitlist for the ${time} ${trip.vehicleTypeName} to ${trip.destination}`}
+            >
+              Join waitlist
+            </Link>
           ) : (
             <Link
               href={`/trips/${trip.tripId}`}

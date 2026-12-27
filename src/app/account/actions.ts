@@ -2,9 +2,11 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getPassengerSession, requirePassenger, siteOrigin } from "@/lib/auth/passenger";
 import { ACCOUNT, AUTH_CALLBACK, PROFILE, safeNext, SIGN_IN, withNext } from "@/lib/auth/paths";
 import { getAccessibleBooking } from "@/lib/bookings";
+import { sendWaitlistNotices } from "@/lib/email/trip-emails";
 import { normalizeReferenceCode } from "@/lib/codes";
 import { validateName, validateProfile, type ProfileErrors } from "@/lib/identity";
 import { isValidEmail, normalizeNigerianPhone } from "@/lib/passenger";
@@ -344,6 +346,9 @@ export async function cancelBooking(_prev: AuthFormState, formData: FormData): P
     if (outcome.error === "DEPARTED") return { error: "This bus has already left, so the booking can't be cancelled or refunded." };
     return { error: "This booking can't be cancelled. It may already be cancelled." };
   }
+  // The seats are free again: tell anyone waiting for this trip.
+  const origin = await siteOrigin();
+  after(() => sendWaitlistNotices(origin, booking.trip.id).catch((e) => console.error("waitlist notices failed:", (e as Error).message)));
   redirect(`/bookings/${reference}?cancelled=1`);
 }
 

@@ -83,6 +83,15 @@ async function TripOverview({
             <span className="block text-mist-400">of {trip.seatCount}</span>
           </Fact>
         </dl>
+        {!departed && trip.seatsLeft < 6 && (
+          <p className="mt-4 text-sm text-mist-400">
+            {trip.seatsLeft === 0 ? "Sold out. " : "Need more seats than are left? "}
+            <Link href={`/trips/${trip.tripId}/waitlist`} className="text-accent underline-offset-4 hover:underline">
+              Join the waitlist
+            </Link>{" "}
+            and we&apos;ll email you when seats free up.
+          </p>
+        )}
       </section>
 
       {departed ? (

@@ -9,7 +9,11 @@ import { PrintButton } from "@/components/booking/print-button";
 import { TripSummary } from "@/components/booking/trip-summary";
 import { CheckIcon } from "@/components/icons";
 import { ContactOptions } from "@/components/support/contact-options";
+import { RatingForm } from "@/components/tickets/rating-form";
 import { TicketList } from "@/components/tickets/ticket-list";
+import { TripStatusCard } from "@/components/tickets/trip-status-card";
+import { rateTrip } from "@/app/account/trip-actions";
+import { canRate } from "@/lib/trip-status";
 import { getAccessibleBooking, type Booking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
 import { formatNaira } from "@/lib/money";
@@ -80,6 +84,17 @@ function Confirmation({ booking }: { booking: Booking }) {
           with your reference and the email or phone you used.
         </p>
       </section>
+
+      <TripStatusCard booking={booking} />
+
+      {booking.passengerId && canRate(booking.trip.departureAt, booking.trip.durationMinutes, new Date()) && (
+        <section aria-labelledby="rate-title" className="no-print card space-y-3 p-5 sm:p-6">
+          <h2 id="rate-title" className="font-display text-lg font-semibold">
+            {booking.rating ? "Your rating" : "Rate your trip"}
+          </h2>
+          <RatingForm action={rateTrip.bind(null, booking.reference)} initial={booking.rating} />
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <TicketList booking={booking} />

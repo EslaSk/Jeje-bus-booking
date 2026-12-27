@@ -107,3 +107,54 @@ export function supportReplyEmail(m: { passengerName: string; subject: string; r
     text: textBody(title, intro, [], [], cta, footer),
   };
 }
+
+export type TripUpdateEmailInput = {
+  passengerName: string | null;
+  reference: string;
+  origin: string;
+  destination: string;
+  originTerminal: string;
+  departureAt: string;
+  update: { kind: "delayed" | "notice"; delayMinutes: number | null; message: string | null };
+};
+
+/** A delay or notice from the terminal, sent to every paid passenger on the trip. */
+export function tripUpdateEmail(m: TripUpdateEmailInput, siteUrl: string): RenderedEmail {
+  const delayed = m.update.kind === "delayed" && m.update.delayMinutes;
+  const newTime = delayed ? new Date(Date.parse(m.departureAt) + (m.update.delayMinutes ?? 0) * 60_000).toISOString() : m.departureAt;
+  const title = delayed ? `Your bus is delayed ${m.update.delayMinutes} minutes` : "An update on your trip";
+  const intro = [
+    `Hi ${m.passengerName?.split(" ")[0] ?? "there"},`,
+    delayed
+      ? `your ${m.origin} to ${m.destination} bus on ${formatLongDate(m.departureAt)} now leaves at about ${formatTime(newTime)} instead of ${formatTime(m.departureAt)}.`
+      : `there is an update on your ${m.origin} to ${m.destination} trip on ${formatLongDate(m.departureAt)}.`,
+    m.update.message ? `\n"${m.update.message}"` : "",
+  ].join(" ");
+  const rows: [string, string][] = [
+    ["Booking", m.reference],
+    ["From", m.originTerminal],
+    ["Leaves", `${formatTime(newTime)}, ${formatLongDate(newTime)}`],
+  ];
+  const cta = { href: `${siteUrl}/bookings/${m.reference}`, label: "See the latest on your trip" };
+  const footer = "Please still arrive at the terminal in good time: delays can get shorter. Times are Lagos time (WAT).";
+  return {
+    subject: delayed ? `Delayed: ${m.origin} to ${m.destination}, now about ${formatTime(newTime)} (${m.reference})` : `Trip update: ${m.origin} to ${m.destination} (${m.reference})`,
+    html: layout(title, intro, rows, [], cta, footer),
+    text: textBody(title, intro, rows, [], cta, footer),
+  };
+}
+
+export type WaitlistEmailInput = { fullName: string; tripId: string; origin: string; destination: string; departureAt: string; seats: number; seatsLeft: number };
+
+/** Seats came free on a trip the passenger was waiting for. */
+export function waitlistEmail(m: WaitlistEmailInput, siteUrl: string): RenderedEmail {
+  const title = "Seats are free on your trip";
+  const intro = `Hi ${m.fullName.split(" ")[0]}, ${m.seatsLeft} ${m.seatsLeft === 1 ? "seat is" : "seats are"} now free on the ${m.origin} to ${m.destination} bus at ${formatTime(m.departureAt)} on ${formatLongDate(m.departureAt)}. You asked for ${m.seats}. Seats go to whoever books first, so book soon.`;
+  const cta = { href: `${siteUrl}/trips/${m.tripId}`, label: "Choose your seats" };
+  const footer = "You got this email because you joined the waitlist for this trip. We only email once.";
+  return {
+    subject: `Seats free: ${m.origin} to ${m.destination}, ${formatTime(m.departureAt)} ${formatLongDate(m.departureAt)}`,
+    html: layout(title, intro, [], [], cta, footer),
+    text: textBody(title, intro, [], [], cta, footer),
+  };
+}

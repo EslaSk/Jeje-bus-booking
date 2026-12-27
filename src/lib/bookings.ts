@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { BookingStatus } from "./booking-status";
 import { isReferenceCode } from "./codes";
 import type { PaymentMethod } from "./payments/types";
+import type { TripUpdate, TripUpdateKind } from "./trip-status";
 import { createPublicClient } from "./supabase/public";
 import { createClient } from "./supabase/server";
 import { isUuid } from "./trips";
@@ -70,7 +71,15 @@ export type Booking = {
     vehicleTypeName: string;
     vehicleName: string;
     plateNumber: string;
+    /** Planned driving time without breaks (null on very old rows). */
+    durationMinutes: number | null;
+    /** Only the first name and experience; the rest stays private. */
+    driver: { firstName: string; yearsDriving: number } | null;
+    /** Newest first, at most 5. */
+    updates: TripUpdate[];
   };
+  /** The passenger's rating of this trip, if they gave one. */
+  rating: { stars: number; comment: string | null } | null;
   tickets: BookingTicket[];
 };
 
@@ -108,7 +117,11 @@ type BookingRow = {
     vehicle_type_name: string;
     vehicle_name: string;
     plate_number: string;
+    duration_minutes?: number | null;
+    driver?: { first_name: string; years_driving: number } | null;
+    updates?: { kind: TripUpdateKind; delay_minutes: number | null; message: string | null; created_at: string }[];
   };
+  rating?: { stars: number; comment: string | null } | null;
   tickets: { seat_number: string; ticket_number: string }[];
 };
 
@@ -149,7 +162,11 @@ export function toBooking(row: BookingRow): Booking {
       vehicleTypeName: row.trip.vehicle_type_name,
       vehicleName: row.trip.vehicle_name,
       plateNumber: row.trip.plate_number,
+      durationMinutes: row.trip.duration_minutes ?? null,
+      driver: row.trip.driver ? { firstName: row.trip.driver.first_name, yearsDriving: row.trip.driver.years_driving } : null,
+      updates: (row.trip.updates ?? []).map((u) => ({ kind: u.kind, delayMinutes: u.delay_minutes, message: u.message, createdAt: u.created_at })),
     },
+    rating: row.rating ?? null,
     tickets: row.tickets.map((t) => ({ seatNumber: t.seat_number, ticketNumber: t.ticket_number })),
   };
 }
@@ -239,6 +256,7 @@ async function findOwnBookingId(reference: string): Promise<string | null> {
 
 export type AccountBooking = {
   bookingId: string;
+  tripId: string;
   reference: string;
   status: BookingStatus;
   amountPaidNgn: number | null;
@@ -260,6 +278,7 @@ type AccountRow = {
   refund_ngn: number | null;
   cancelled_seats: string[] | null;
   tickets: { seat_number: string }[];
+  trip_id: string;
   trips: {
     departure_at: string;
     routes: { origin: string; destination: string; origin_terminal: string };
@@ -275,7 +294,7 @@ export async function listAccountBookings(userId: string): Promise<AccountBookin
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      "id, reference_code, status, amount_paid_ngn, refund_ngn, cancelled_seats, tickets(seat_number), trips!inner(departure_at, routes!inner(origin, destination, origin_terminal), vehicles!inner(vehicle_types!inner(slug, name)))",
+      "id, trip_id, reference_code, status, amount_paid_ngn, refund_ngn, cancelled_seats, tickets(seat_number), trips!inner(departure_at, routes!inner(origin, destination, origin_terminal), vehicles!inner(vehicle_types!inner(slug, name)))",
     )
     // RLS already limits passengers to their own rows; the filter also keeps an operator's own account page to their own trips.
     .eq("passenger_id", userId)
@@ -286,6 +305,7 @@ export async function listAccountBookings(userId: string): Promise<AccountBookin
   return (data ?? [])
     .map((r) => ({
       bookingId: r.id,
+      tripId: r.trip_id,
       reference: r.reference_code,
       status: r.status,
       amountPaidNgn: r.amount_paid_ngn,
@@ -299,4 +319,36 @@ export async function listAccountBookings(userId: string): Promise<AccountBookin
       vehicleTypeName: r.trips.vehicles.vehicle_types.name,
     }))
     .sort((a, b) => Date.parse(b.departureAt) - Date.parse(a.departureAt));
+}
+
+/** The latest timing update on each of the signed-in passenger's paid trips, by trip id. */
+export async function myTripStatuses(): Promise<Map<string, TripUpdate>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_trip_statuses");
+  if (error) throw new Error(`Could not load trip updates: ${error.message}`);
+  const rows = (data ?? []) as { trip_id: string; kind: TripUpdateKind; delay_minutes: number | null; message: string | null; created_at: string }[];
+  return new Map(rows.map((r) => [r.trip_id, { kind: r.kind, delayMinutes: r.delay_minutes, message: r.message, createdAt: r.created_at }]));
+}
+
+export type WaitlistEntry = { tripId: string; seats: number; notifiedAt: string | null; departureAt: string; origin: string; destination: string };
+
+/** Trips the signed-in passenger is waiting for, soonest first. Past trips are left out. */
+export async function myWaitlist(): Promise<WaitlistEntry[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trip_waitlist")
+    .select("trip_id, seats, notified_at, trips!inner(departure_at, routes!inner(origin, destination))")
+    .gt("trips.departure_at", new Date().toISOString())
+    .returns<{ trip_id: string; seats: number; notified_at: string | null; trips: { departure_at: string; routes: { origin: string; destination: string } } }[]>();
+  if (error) throw new Error(`Could not load your waitlist: ${error.message}`);
+  return (data ?? [])
+    .map((w) => ({
+      tripId: w.trip_id,
+      seats: w.seats,
+      notifiedAt: w.notified_at,
+      departureAt: w.trips.departure_at,
+      origin: w.trips.routes.origin,
+      destination: w.trips.routes.destination,
+    }))
+    .sort((a, b) => Date.parse(a.departureAt) - Date.parse(b.departureAt));
 }

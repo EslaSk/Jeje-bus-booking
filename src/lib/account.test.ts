@@ -5,6 +5,7 @@ import type { AccountBooking } from "./bookings";
 const now = Date.parse("2026-12-24T12:00:00Z");
 const b = (reference: string, status: AccountBooking["status"], departureAt: string): AccountBooking => ({
   bookingId: reference,
+  tripId: `trip-${reference}`,
   reference,
   status,
   amountPaidNgn: 14_000,
