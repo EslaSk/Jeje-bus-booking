@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../bookings";
-import { confirmationEmail, parcelArrivedEmail, parcelConfirmationEmail, reminderEmail, reminderWindow, supportReplyEmail, tripUpdateEmail, waitlistEmail } from "./templates";
+import { charterAssignedEmail, charterConfirmationEmail, confirmationEmail, parcelArrivedEmail, parcelConfirmationEmail, reminderEmail, reminderWindow, supportReplyEmail, tripUpdateEmail, waitlistEmail } from "./templates";
 
 const booking = {
   bookingId: "b1",
@@ -136,5 +136,32 @@ describe("parcel emails", () => {
   });
   it("says where to collect on arrival", () => {
     expect(parcelArrivedEmail(p, "https://jeje.test").text).toContain("JX-4KQ9TX is at Iwo Road");
+  });
+});
+
+describe("charter emails", () => {
+  const c = {
+    code: "CH-4KQ9TX",
+    contactName: "Chika Obi",
+    vehicleTypeName: "Long-distance coach",
+    origin: "Lagos",
+    destination: "Ibadan",
+    pickupAt: "2026-12-30T07:00:00.000Z",
+    returnAt: "2027-01-01T15:00:00.000Z",
+    pickupPoint: "12 Allen Avenue, Ikeja",
+    passengerCount: 40,
+    priceNgn: 795_000,
+  };
+  it("confirms the booking with both pickups", () => {
+    const e = charterConfirmationEmail(c, "https://jeje.test");
+    expect(e.subject).toBe("Charter booked: Lagos to Ibadan (CH-4KQ9TX)");
+    expect(e.text).toContain("Pickup: 08:00");
+    expect(e.text).toContain("Return pickup: 16:00");
+    expect(e.text).toContain("https://jeje.test/charter/CH-4KQ9TX");
+  });
+  it("names the driver and plate once assigned", () => {
+    const e = charterAssignedEmail(c, { vehicleName: "Charter Coach 1", plateNumber: "LND-301CH", driverFirstName: "Emeka" }, "https://jeje.test");
+    expect(e.text).toContain("Emeka will pick you up at 12 Allen Avenue, Ikeja at 08:00");
+    expect(e.text).toContain("LND-301CH");
   });
 });

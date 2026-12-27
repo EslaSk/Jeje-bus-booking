@@ -63,6 +63,8 @@ export type RouteSummary = {
   destination: string;
   destinationTerminal: string;
   distanceKm: number;
+  /** Planned driving time. */
+  durationMinutes: number;
 };
 
 export type TripDay = {

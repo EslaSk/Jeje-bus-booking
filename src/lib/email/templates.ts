@@ -207,3 +207,49 @@ export function parcelArrivedEmail(p: ParcelEmailInput, siteUrl: string): Render
     text: textBody(title, intro, [], [], cta, DEMO_NOTE),
   };
 }
+
+export type CharterEmailInput = {
+  code: string;
+  contactName: string;
+  vehicleTypeName: string;
+  origin: string;
+  destination: string;
+  pickupAt: string;
+  returnAt: string | null;
+  pickupPoint: string;
+  passengerCount: number;
+  priceNgn: number;
+};
+
+/** Jeje Charter: booked and paid. The vehicle and driver come in a second email. */
+export function charterConfirmationEmail(c: CharterEmailInput, siteUrl: string): RenderedEmail {
+  const title = "Your charter is booked";
+  const intro = `Hi ${c.contactName.split(" ")[0]}, your ${c.vehicleTypeName} from ${c.origin} to ${c.destination} is booked. We'll email you the vehicle and driver once they're assigned, at least a day before pickup.`;
+  const rows: [string, string][] = [
+    ["Charter", c.code],
+    ["Vehicle", c.vehicleTypeName],
+    ["Pickup", `${formatTime(c.pickupAt)}, ${formatLongDate(c.pickupAt)}`],
+    ["From", c.pickupPoint],
+    ["Route", `${c.origin} to ${c.destination}${c.returnAt ? " and back" : ""}`],
+  ];
+  if (c.returnAt) rows.push(["Return pickup", `${formatTime(c.returnAt)}, ${formatLongDate(c.returnAt)}`]);
+  rows.push(["Passengers", String(c.passengerCount)], ["Paid", `${formatNaira(c.priceNgn)} (demo)`]);
+  const cta = { href: `${siteUrl}/charter/${c.code}`, label: "See your charter" };
+  return {
+    subject: `Charter booked: ${c.origin} to ${c.destination} (${c.code})`,
+    html: layout(title, intro, rows, [], cta, DEMO_NOTE),
+    text: textBody(title, intro, rows, [], cta, DEMO_NOTE),
+  };
+}
+
+/** Jeje Charter: a vehicle and driver are assigned. */
+export function charterAssignedEmail(c: CharterEmailInput, crew: { vehicleName: string; plateNumber: string; driverFirstName: string }, siteUrl: string): RenderedEmail {
+  const title = "Your driver is confirmed";
+  const intro = `Hi ${c.contactName.split(" ")[0]}, ${crew.driverFirstName} will pick you up at ${c.pickupPoint} at ${formatTime(c.pickupAt)} on ${formatLongDate(c.pickupAt)}, in ${crew.vehicleName} (${crew.plateNumber}). Check the plate before you board.`;
+  const cta = { href: `${siteUrl}/charter/${c.code}`, label: "See your charter" };
+  return {
+    subject: `Confirmed: ${crew.driverFirstName} is driving your charter ${c.code}`,
+    html: layout(title, intro, [], [], cta, DEMO_NOTE),
+    text: textBody(title, intro, [], [], cta, DEMO_NOTE),
+  };
+}

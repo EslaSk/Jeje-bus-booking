@@ -156,3 +156,55 @@ export function calculateParcelPrice({
   const coverNgn = declaredValueNgn > 0 ? Math.max(PARCEL_COVER_MIN_NGN, Math.ceil((declaredValueNgn * PARCEL_COVER_PERCENT_TENTHS) / 1000)) : 0;
   return { size, baseNgn: band.baseNgn, distanceNgn, fragileNgn, coverNgn, totalNgn: band.baseNgn + distanceNgn + fragileNgn + coverNgn };
 }
+
+// ---------------------------------------------------------------------------
+// Jeje Charter: hire a whole vehicle
+// ---------------------------------------------------------------------------
+
+/**
+ * Whole-vehicle hire rates, per vehicle type slug. The outward leg is the
+ * route distance times the per-km rate, never below the minimum. A return
+ * trip costs 90% of the outward leg again, plus a charge for each night the
+ * vehicle and driver wait between the two legs.
+ */
+export const CHARTER_RATES: Record<string, { perKmNgn: number; minimumNgn: number; perNightNgn: number }> = {
+  comfort: { perKmNgn: 650, minimumNgn: 80_000, perNightNgn: 35_000 },
+  minibus: { perKmNgn: 900, minimumNgn: 120_000, perNightNgn: 45_000 },
+  coach: { perKmNgn: 2_200, minimumNgn: 350_000, perNightNgn: 90_000 },
+};
+export const CHARTER_RETURN_PERCENT = 90;
+export const CHARTER_MAX_NIGHTS = 7;
+
+export type CharterPrice = {
+  vehicleTypeSlug: string;
+  outwardNgn: number;
+  returnNgn: number;
+  nights: number;
+  waitingNgn: number;
+  totalNgn: number;
+};
+
+const toHundred = (n: number) => Math.round(n / 100) * 100;
+
+/** The one place charter prices are calculated. Whole naira only. */
+export function calculateCharterPrice({
+  vehicleTypeSlug,
+  distanceKm,
+  returnTrip = false,
+  nights = 0,
+}: {
+  vehicleTypeSlug: string;
+  distanceKm: number;
+  returnTrip?: boolean;
+  nights?: number;
+}): CharterPrice {
+  const rate = CHARTER_RATES[vehicleTypeSlug];
+  if (!rate) throw new RangeError(`This vehicle type can't be chartered: ${vehicleTypeSlug}`);
+  if (!Number.isSafeInteger(distanceKm) || distanceKm < 1) throw new RangeError(`Distance must be a positive whole number of km, got ${distanceKm}`);
+  if (!Number.isSafeInteger(nights) || nights < 0 || nights > CHARTER_MAX_NIGHTS) throw new RangeError(`Nights must be 0 to ${CHARTER_MAX_NIGHTS}, got ${nights}`);
+  if (!returnTrip && nights > 0) throw new RangeError("Only a return trip has nights between legs");
+  const outwardNgn = toHundred(Math.max(rate.minimumNgn, distanceKm * rate.perKmNgn));
+  const returnNgn = returnTrip ? toHundred((outwardNgn * CHARTER_RETURN_PERCENT) / 100) : 0;
+  const waitingNgn = nights * rate.perNightNgn;
+  return { vehicleTypeSlug, outwardNgn, returnNgn, nights, waitingNgn, totalNgn: outwardNgn + returnNgn + waitingNgn };
+}

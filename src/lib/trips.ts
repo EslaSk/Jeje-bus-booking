@@ -22,7 +22,7 @@ class DataError extends Error {
 export const getRoutes = cache(async (): Promise<RouteSummary[]> => {
   const { data, error } = await createPublicClient()
     .from("routes")
-    .select("id, origin, origin_terminal, destination, destination_terminal, distance_km")
+    .select("id, origin, origin_terminal, destination, destination_terminal, distance_km, duration_minutes")
     .order("origin")
     .order("destination");
   if (error) throw new DataError("routes", error);
@@ -33,6 +33,7 @@ export const getRoutes = cache(async (): Promise<RouteSummary[]> => {
     destination: r.destination,
     destinationTerminal: r.destination_terminal,
     distanceKm: r.distance_km,
+    durationMinutes: r.duration_minutes,
   }));
 });
 

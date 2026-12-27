@@ -9,6 +9,8 @@ import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { loyaltyTrips, rebookHref, splitAccountTrips } from "@/lib/account";
 import { requirePassenger, siteOrigin, type PassengerProfile } from "@/lib/auth/passenger";
 import { ACCOUNT, MESSAGES, REGISTER } from "@/lib/auth/paths";
+import { CHARTER_STATUS_LABELS } from "@/lib/charter/charters";
+import { listMyCharters, type Charter } from "@/lib/charter/data";
 import { listMyParcels, type Parcel } from "@/lib/express/data";
 import { PARCEL_STATUS_LABELS } from "@/lib/express/parcels";
 import { getMyReferrals, type Referrals } from "@/lib/booking-quote";
@@ -50,7 +52,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
 
   const supabase = await createClient();
   await io(); // parcel expiry and trip status depend on the current time
-  const [bookings, referrals, origin, saved, threads, statuses, waitlist, parcels] = await Promise.all([
+  const [bookings, referrals, origin, saved, threads, statuses, waitlist, parcels, charters] = await Promise.all([
     listAccountBookings(profile.userId),
     getMyReferrals(),
     siteOrigin(),
@@ -67,6 +69,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
     myTripStatuses(),
     myWaitlist(),
     listMyParcels(profile.userId),
+    listMyCharters(profile.userId),
   ]);
   const unread = threads.filter(hasUnreadReply).length;
   const trips = splitAccountTrips(bookings);
@@ -146,6 +149,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
       </section>
 
       {waitlist.length > 0 && <WaitlistSection entries={waitlist} />}
+      {charters.length > 0 && <ChartersSection charters={charters} />}
       {parcels.length > 0 && <ParcelsSection parcels={parcels} />}
 
       <section aria-labelledby="past-title" className="space-y-3">
@@ -464,6 +468,38 @@ function AccountSkeleton() {
       <div className="skeleton h-40" />
       <div className="skeleton h-40" />
     </div>
+  );
+}
+
+function ChartersSection({ charters }: { charters: Charter[] }) {
+  return (
+    <section aria-labelledby="charters-title" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="charters-title" className="font-display text-xl font-semibold">
+          Charters
+        </h2>
+        <Link href="/charter" className="text-sm text-accent underline-offset-4 hover:underline">
+          Hire another
+        </Link>
+      </div>
+      <ul className="space-y-2.5" data-testid="account-charters">
+        {charters.slice(0, 10).map((c) => (
+          <li key={c.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">
+                {c.origin} → {c.destination} <span className="font-mono text-sm text-mist-400">{c.code}</span>
+              </p>
+              <p className="text-sm text-mist-400">
+                {formatShortDate(c.pickupAt)} · {formatTime(c.pickupAt)} · {c.vehicleType.name} · {CHARTER_STATUS_LABELS[c.status]}
+              </p>
+            </div>
+            <Link href={c.status === "pending" ? `/charter/${c.code}/pay` : `/charter/${c.code}`} className="btn-ghost px-4 py-2 text-sm">
+              {c.status === "pending" ? "Pay now" : "View"}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -58,6 +58,10 @@ export default async function globalSetup() {
   const { error: parcelError } = await admin.from("parcels").delete().eq("sender_id", user.id);
   if (parcelError) throw parcelError;
 
+  // Charters hold a vehicle for days and allow 2 unpaid per customer: start each run with none.
+  const { error: charterError } = await admin.from("charters").delete().eq("customer_id", user.id);
+  if (charterError) throw charterError;
+
   // A test promo code that never runs out.
   const { error: promoError } = await admin.from("promo_codes").upsert(
     E2E_PROMO.codes.map((code) => ({

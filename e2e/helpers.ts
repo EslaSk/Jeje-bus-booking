@@ -4,7 +4,7 @@ import { E2E_PASSENGER } from "./passenger";
 export const TEST_CARD_SUCCESS = "4111 1111 1111 1111";
 export const TEST_CARD_DECLINED = "4000 0000 0000 0002";
 
-const lagosDate = (daysAhead: number) =>
+export const lagosDate = (daysAhead: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(Date.now() + daysAhead * 864e5));
 
 /** Skip the first-visit intro so tests start on the page itself. */

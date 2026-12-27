@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   generateCollectionCode,
+  generateCharterCode,
   generateParcelCode,
+  isCharterCode,
+  normalizeCharterCode,
   isParcelCode,
   isPaymentReference,
   normalizeParcelCode,
@@ -111,5 +114,19 @@ describe("parcel codes", () => {
   it("makes 4-digit collection codes", () => {
     expect(generateCollectionCode((b) => b.fill(57))).toBe("7777");
     expect(generateCollectionCode()).toMatch(/^\d{4}$/);
+  });
+});
+
+describe("charter codes", () => {
+  it("generates CH- codes that count as payment references", () => {
+    const code = generateCharterCode();
+    expect(isCharterCode(code)).toBe(true);
+    expect(isPaymentReference(code)).toBe(true);
+  });
+  it("normalizes what people type", () => {
+    expect(normalizeCharterCode(" ch 4kq9tx ")).toBe("CH-4KQ9TX");
+    expect(normalizeCharterCode("4KQ9TX")).toBe("CH-4KQ9TX");
+    expect(normalizeCharterCode("CHABCD")).toBe("CH-CHABCD");
+    expect(normalizeCharterCode("JX-4KQ9TX")).toBeNull();
   });
 });

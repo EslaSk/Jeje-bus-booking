@@ -75,14 +75,34 @@ export function isParcelCode(value: string): boolean {
 
 export function normalizeParcelCode(input: string): string | null {
   const compact = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const body = compact.startsWith("JX") ? compact.slice(2) : compact;
+  const body = compact.length === 8 && compact.startsWith("JX") ? compact.slice(2) : compact;
   const code = PARCEL_PREFIX + body;
   return isParcelCode(code) ? code : null;
 }
 
-/** What a payment can be for: a seat booking or a parcel. */
+// --- Jeje Charter codes (CH-4KQ9TX) ------------------------------------------------
+
+export const CHARTER_PREFIX = "CH-";
+const CHARTER_PATTERN = /^CH-[A-HJ-NP-Z2-9]{6}$/;
+
+export function generateCharterCode(random: RandomSource = cryptoRandom): string {
+  return CHARTER_PREFIX + randomCode(random);
+}
+
+export function isCharterCode(value: string): boolean {
+  return CHARTER_PATTERN.test(value);
+}
+
+export function normalizeCharterCode(input: string): string | null {
+  const compact = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const body = compact.length === 8 && compact.startsWith("CH") ? compact.slice(2) : compact;
+  const code = CHARTER_PREFIX + body;
+  return isCharterCode(code) ? code : null;
+}
+
+/** What a payment can be for: a seat booking, a parcel, or a charter. */
 export function isPaymentReference(value: string): boolean {
-  return isReferenceCode(value) || isParcelCode(value);
+  return isReferenceCode(value) || isParcelCode(value) || isCharterCode(value);
 }
 
 /** Four digits the receiver gives at the counter to collect a parcel. */

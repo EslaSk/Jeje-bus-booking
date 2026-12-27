@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateBookingPrice, calculateParcelPrice, calculateTotal } from "./pricing";
+import { calculateBookingPrice, calculateCharterPrice, calculateParcelPrice, calculateTotal } from "./pricing";
 
 describe("calculateTotal", () => {
   it("multiplies seats by the trip's price per seat", () => {
@@ -92,5 +92,40 @@ describe("calculateParcelPrice", () => {
     expect(() => calculateParcelPrice({ size: "small", weightKg: 2.5, distanceKm: 100 })).toThrow(RangeError);
     expect(() => calculateParcelPrice({ size: "small", weightKg: 2, distanceKm: 0 })).toThrow(RangeError);
     expect(() => calculateParcelPrice({ size: "small", weightKg: 2, distanceKm: 100, declaredValueNgn: 500_001 })).toThrow(RangeError);
+  });
+});
+
+describe("calculateCharterPrice", () => {
+  it("charges per km on the outward leg", () => {
+    // Lagos to Abuja, 760 km, minibus: 760 × 900
+    expect(calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 760 })).toEqual({
+      vehicleTypeSlug: "minibus",
+      outwardNgn: 684_000,
+      returnNgn: 0,
+      nights: 0,
+      waitingNgn: 0,
+      totalNgn: 684_000,
+    });
+  });
+
+  it("never charges less than the vehicle's minimum", () => {
+    // Lagos to Ibadan, 130 km, coach: 130 × 2,200 = 286,000 < 350,000
+    expect(calculateCharterPrice({ vehicleTypeSlug: "coach", distanceKm: 130 }).totalNgn).toBe(350_000);
+  });
+
+  it("adds 90% for the return leg and a charge per night waiting", () => {
+    const p = calculateCharterPrice({ vehicleTypeSlug: "comfort", distanceKm: 130, returnTrip: true, nights: 2 });
+    expect(p.outwardNgn).toBe(84_500);
+    expect(p.returnNgn).toBe(76_100); // 76,050 rounded to the nearest ₦100
+    expect(p.waitingNgn).toBe(70_000);
+    expect(p.totalNgn).toBe(84_500 + 76_100 + 70_000);
+    expect(Number.isInteger(p.totalNgn)).toBe(true);
+  });
+
+  it("rejects unknown vehicles, bad distances and impossible nights", () => {
+    expect(() => calculateCharterPrice({ vehicleTypeSlug: "rocket", distanceKm: 100 })).toThrow(RangeError);
+    expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 0 })).toThrow(RangeError);
+    expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 100, nights: 1 })).toThrow(RangeError);
+    expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 100, returnTrip: true, nights: 8 })).toThrow(RangeError);
   });
 });

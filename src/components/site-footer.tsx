@@ -10,6 +10,10 @@ export function SiteFooter() {
             Help and contact
           </Link>
           {" · "}
+          <Link href="/charter" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
+            Hire a bus
+          </Link>
+          {" · "}
           <Link href="/express/track" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
             Track a parcel
           </Link>

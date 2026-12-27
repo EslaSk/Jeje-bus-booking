@@ -300,3 +300,19 @@ $$;
 
 -- Jeje Express hold space per vehicle type (units: small parcel 1, medium 2, large 4).
 update public.vehicle_types set parcel_capacity = case slug when 'minibus' then 20 when 'comfort' then 6 when 'coach' then 60 else 0 end;
+
+-- Jeje Charter: vehicles kept for whole-vehicle hire (Milestone 13).
+insert into public.vehicles (vehicle_type_id, name, plate_number, has_toilet, for_charter)
+select vt.id, v.name, v.plate, v.has_toilet, true
+  from (values
+    ('minibus', 'Charter Hiace 1', 'LND-101CH', false),
+    ('minibus', 'Charter Hiace 2', 'LND-102CH', false),
+    ('minibus', 'Charter Hiace 3', 'ABJ-103CH', false),
+    ('comfort', 'Charter Sienna 1', 'LND-201CH', false),
+    ('comfort', 'Charter Sienna 2', 'LND-202CH', false),
+    ('comfort', 'Charter Sienna 3', 'ABJ-203CH', false),
+    ('comfort', 'Charter Sienna 4', 'ABJ-204CH', false),
+    ('coach', 'Charter Coach 1', 'LND-301CH', true)
+  ) as v(slug, name, plate, has_toilet)
+  join public.vehicle_types vt on vt.slug = v.slug
+on conflict (plate_number) do nothing;
