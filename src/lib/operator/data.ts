@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { formatShortDate, formatTime } from "../time";
+import type { DailyStat } from "./dashboard";
 import { DEFAULT_LIMITS, type ScheduledTrip, type ScheduleLimits } from "./schedule";
 import { averageStars, type TripUpdate, type TripUpdateKind } from "../trip-status";
 import { parseLayout, type OccupiedStatus, type SeatLayout } from "../seats";
@@ -493,4 +494,30 @@ export async function getTripFeedback(tripId: string): Promise<TripFeedback> {
     comments: rows.filter((r) => r.comment).slice(0, 5).map((r) => ({ stars: r.stars, comment: r.comment!, createdAt: r.created_at })),
     waiting: waitlist.count ?? 0,
   };
+}
+
+/** One row per Lagos day in [from, to]. Revenue is null for staff. */
+export async function getDailyStats(from: string, to: string): Promise<DailyStat[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("operator_daily_stats", { p_from: from, p_to: to });
+  if (error) throw new OperatorDataError("the dashboard charts", error);
+  return (
+    (data ?? []) as {
+      day: string;
+      bookings_paid: number;
+      seats_sold: number;
+      cancellations: number;
+      revenue_ngn: number | string | null;
+      ratings: number;
+      average_stars: number | string | null;
+    }[]
+  ).map((r) => ({
+    day: r.day,
+    bookingsPaid: r.bookings_paid,
+    seatsSold: r.seats_sold,
+    cancellations: r.cancellations,
+    revenueNgn: r.revenue_ngn === null ? null : Number(r.revenue_ngn),
+    ratings: r.ratings,
+    averageStars: r.average_stars === null ? null : Number(r.average_stars),
+  }));
 }
