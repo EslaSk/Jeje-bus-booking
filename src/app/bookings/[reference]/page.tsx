@@ -8,6 +8,7 @@ import { BookingSkeleton } from "@/components/booking/booking-states";
 import { PrintButton } from "@/components/booking/print-button";
 import { TripSummary } from "@/components/booking/trip-summary";
 import { CheckIcon } from "@/components/icons";
+import { ContactOptions } from "@/components/support/contact-options";
 import { TicketList } from "@/components/tickets/ticket-list";
 import { getAccessibleBooking, type Booking } from "@/lib/bookings";
 import { normalizeReferenceCode } from "@/lib/codes";
@@ -129,6 +130,28 @@ function Confirmation({ booking }: { booking: Booking }) {
           </div>
         </TripSummary>
       </div>
+
+      <section aria-labelledby="help-title" className="no-print card space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="help-title" className="font-display text-lg font-semibold">
+              Need help with this trip?
+            </h2>
+            <p className="text-sm text-mist-400">Quote {booking.reference} so we can find your booking quickly.</p>
+          </div>
+          {booking.passengerId && (
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/account/messages/new?topic=booking&booking=${booking.reference}`} className="btn-ghost px-4 py-2 text-sm">
+                Message us
+              </Link>
+              <Link href={`/account/messages/new?topic=lost_item&booking=${booking.reference}`} className="btn-ghost px-4 py-2 text-sm">
+                Report lost property
+              </Link>
+            </div>
+          )}
+        </div>
+        <ContactOptions compact whatsappText={`Hello Jeje, I need help with booking ${booking.reference}.`} />
+      </section>
     </div>
   );
 }

@@ -8,6 +8,10 @@ const PLATE = "KJA-214HA";
 const lagosDate = (daysAhead: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(Date.now() + daysAhead * 864e5));
 
+// These need the seeded demo operator, which only exists in a local or seeded
+// database. Against the live site, set E2E_SKIP_OPERATOR=1.
+test.skip(!!process.env.E2E_SKIP_OPERATOR, "no demo operator in this database");
+
 test.beforeEach(async ({ page }) => {
   await skipIntro(page);
 });

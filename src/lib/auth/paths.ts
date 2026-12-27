@@ -2,6 +2,7 @@ export const SIGN_IN = "/sign-in";
 export const REGISTER = "/register";
 export const ACCOUNT = "/account";
 export const PROFILE = "/account/profile";
+export const MESSAGES = "/account/messages";
 export const AUTH_CALLBACK = "/auth/callback";
 
 /**

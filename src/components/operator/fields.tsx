@@ -119,6 +119,42 @@ export function SelectField({
   );
 }
 
+export function TextAreaField({
+  name,
+  label,
+  error,
+  hint,
+  formId,
+  defaultValue,
+  rows = 5,
+  maxLength,
+  placeholder,
+  className = "",
+}: Base & { defaultValue?: string; rows?: number; maxLength?: number; placeholder?: string; className?: string }) {
+  const id = `${formId}-${name}`;
+  return (
+    <div className={className}>
+      <div className="relative">
+        <label htmlFor={id} className={LABEL}>
+          {label}
+        </label>
+        <textarea
+          id={id}
+          name={name}
+          rows={rows}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          defaultValue={defaultValue}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={`field min-h-28 resize-y pt-7 placeholder:text-mist-500/70 ${error ? "border-danger/60" : ""}`}
+        />
+      </div>
+      <Message id={id} error={error} hint={hint} />
+    </div>
+  );
+}
+
 export function CheckboxField({ name, label, error, hint, formId, defaultChecked }: Base & { defaultChecked?: boolean }) {
   const id = `${formId}-${name}`;
   return (

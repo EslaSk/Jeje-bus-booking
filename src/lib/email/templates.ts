@@ -23,9 +23,9 @@ function layout(title: string, intro: string, rows: [string, string][], seats: B
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:28px">
 <tr><td style="font-size:18px;font-weight:700;color:#13b884;letter-spacing:1px">JEJE</td></tr>
 <tr><td style="padding-top:16px;font-size:22px;font-weight:700">${esc(title)}</td></tr>
-<tr><td style="padding-top:8px;font-size:15px;line-height:1.5;color:#2b3240">${esc(intro)}</td></tr>
+<tr><td style="padding-top:8px;font-size:15px;line-height:1.5;color:#2b3240;white-space:pre-line">${esc(intro)}</td></tr>
 <tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rowHtml}</table></td></tr>
-<tr><td style="padding-top:16px;border-top:1px solid #e6e9ef"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${seatHtml}</table></td></tr>
+${seatHtml ? `<tr><td style="padding-top:16px;border-top:1px solid #e6e9ef"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${seatHtml}</table></td></tr>` : ""}
 <tr><td style="padding-top:20px"><a href="${esc(cta.href)}" style="display:inline-block;background:#13b884;color:#04060c;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${esc(cta.label)}</a></td></tr>
 <tr><td style="padding-top:20px;font-size:12px;line-height:1.5;color:#5b6474">${esc(footer)}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -93,4 +93,17 @@ export function reminderEmail(b: Booking, siteUrl: string): RenderedEmail {
 export function reminderWindow(now: Date): { from: string; to: string } {
   const tomorrow = addDays(lagosDateString(now), 1);
   return { from: lagosLocalToUtc(tomorrow, "00:00")!, to: lagosLocalToUtc(addDays(tomorrow, 1), "00:00")! };
+}
+
+/** Customer care replied to a passenger's message. The reply is quoted in full. */
+export function supportReplyEmail(m: { passengerName: string; subject: string; reply: string; threadUrl: string }): RenderedEmail {
+  const title = "Jeje customer care replied";
+  const intro = `Hi ${m.passengerName.split(" ")[0]}, here is our reply about "${m.subject}":\n\n${m.reply}`;
+  const cta = { href: m.threadUrl, label: "Reply in your account" };
+  const footer = "Please reply from your account so the whole conversation stays in one place.";
+  return {
+    subject: `Re: ${m.subject}`,
+    html: layout(title, intro, [], [], cta, footer),
+    text: textBody(title, intro, [], [], cta, footer),
+  };
 }

@@ -8,7 +8,7 @@ import { ArrowRightIcon, TicketIcon, UserIcon } from "@/components/icons";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { loyaltyTrips, rebookHref, splitAccountTrips } from "@/lib/account";
 import { requirePassenger, siteOrigin, type PassengerProfile } from "@/lib/auth/passenger";
-import { ACCOUNT, REGISTER } from "@/lib/auth/paths";
+import { ACCOUNT, MESSAGES, REGISTER } from "@/lib/auth/paths";
 import { getMyReferrals, type Referrals } from "@/lib/booking-quote";
 import { computeLoyalty, LOYALTY_LEVELS, type LoyaltySummary } from "@/lib/loyalty";
 import { listAccountBookings, type AccountBooking } from "@/lib/bookings";
@@ -17,6 +17,8 @@ import { formatNaira } from "@/lib/money";
 import { formatNigerianPhone } from "@/lib/passenger";
 import { quoteRefund } from "@/lib/refunds";
 import { createClient } from "@/lib/supabase/server";
+import { listMyThreads } from "@/lib/support/data";
+import { hasUnreadReply } from "@/lib/support/messages";
 import { formatLongDate, formatShortDate, formatTime, lagosDateString } from "@/lib/time";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false } };
@@ -44,7 +46,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   const supabase = await createClient();
-  const [bookings, referrals, origin, saved] = await Promise.all([
+  const [bookings, referrals, origin, saved, threads] = await Promise.all([
     listAccountBookings(profile.userId),
     getMyReferrals(),
     siteOrigin(),
@@ -57,7 +59,9 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
         if (error) throw new Error(`Could not load saved travellers: ${error.message}`);
         return data ?? [];
       }),
+    listMyThreads(),
   ]);
+  const unread = threads.filter(hasUnreadReply).length;
   await io(); // upcoming vs past depends on the current time
   const trips = splitAccountTrips(bookings);
   const loyalty = computeLoyalty({ signupAt: profile.memberSince, trips: loyaltyTrips(bookings), now: new Date() });
@@ -71,11 +75,21 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
           <p className="text-sm text-mist-400">Member since {formatLongDate(profile.memberSince)}</p>
           <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">Hello, {profile.fullName.split(" ")[0]}</h1>
         </div>
-        <form action={signOutPassenger}>
-          <button type="submit" className="btn-ghost px-4 py-2 text-sm">
-            Sign out
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={MESSAGES} className="btn-ghost px-4 py-2 text-sm" data-testid="account-messages">
+            Messages
+            {unread > 0 && (
+              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-ink-950" aria-label={`${unread} new`}>
+                {unread}
+              </span>
+            )}
+          </Link>
+          <form action={signOutPassenger}>
+            <button type="submit" className="btn-ghost px-4 py-2 text-sm">
+              Sign out
+            </button>
+          </form>
+        </div>
       </header>
 
       {notice && (

@@ -50,6 +50,10 @@ export default async function globalSetup() {
   const { error: unlinkError } = await admin.from("bookings").update({ passenger_id: null }).eq("passenger_id", user.id);
   if (unlinkError) throw unlinkError;
 
+  // Customer care allows 5 new conversations a day, so start each run with none.
+  const { error: threadError } = await admin.from("support_threads").delete().eq("passenger_id", user.id);
+  if (threadError) throw threadError;
+
   // A test promo code that never runs out.
   const { error: promoError } = await admin.from("promo_codes").upsert(
     E2E_PROMO.codes.map((code) => ({

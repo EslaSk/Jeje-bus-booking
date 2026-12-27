@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../bookings";
-import { confirmationEmail, reminderEmail, reminderWindow } from "./templates";
+import { confirmationEmail, reminderEmail, reminderWindow, supportReplyEmail } from "./templates";
 
 const booking = {
   bookingId: "b1",
@@ -71,5 +71,16 @@ describe("reminderWindow", () => {
     expect(reminderWindow(new Date("2026-12-29T07:00:00Z"))).toEqual({ from: "2026-12-29T23:00:00.000Z", to: "2026-12-30T23:00:00.000Z" });
     // Just before midnight in Lagos is still "today" there.
     expect(reminderWindow(new Date("2026-12-29T22:30:00Z")).from).toBe("2026-12-29T23:00:00.000Z");
+  });
+});
+
+describe("supportReplyEmail", () => {
+  it("quotes the reply, escapes HTML, and links back to the thread", () => {
+    const e = supportReplyEmail({ passengerName: "Ada Obi", subject: "Lost <bag>", reply: "Found it at Jibowu & kept it safe.", threadUrl: "https://jeje.test/account/messages/1" });
+    expect(e.subject).toBe("Re: Lost <bag>");
+    expect(e.html).toContain("Lost &lt;bag&gt;");
+    expect(e.html).toContain("Jibowu &amp; kept");
+    expect(e.text).toContain("Hi Ada,");
+    expect(e.text).toContain("https://jeje.test/account/messages/1");
   });
 });
