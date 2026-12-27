@@ -12,6 +12,7 @@ import { ContactOptions } from "@/components/support/contact-options";
 import { RatingForm } from "@/components/tickets/rating-form";
 import { TicketList } from "@/components/tickets/ticket-list";
 import { TripStatusCard } from "@/components/tickets/trip-status-card";
+import { SafetySection } from "@/components/safety/safety-section";
 import { rateTrip } from "@/app/account/trip-actions";
 import { canRate } from "@/lib/trip-status";
 import { getAccessibleBooking, type Booking } from "@/lib/bookings";
@@ -86,6 +87,10 @@ function Confirmation({ booking }: { booking: Booking }) {
       </section>
 
       <TripStatusCard booking={booking} />
+
+      <Suspense fallback={null}>
+        <SafetySection booking={booking} />
+      </Suspense>
 
       {booking.passengerId && canRate(booking.trip.departureAt, booking.trip.durationMinutes, new Date()) && (
         <section aria-labelledby="rate-title" className="no-print card space-y-3 p-5 sm:p-6">

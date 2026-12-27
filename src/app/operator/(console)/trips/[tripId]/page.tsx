@@ -24,6 +24,7 @@ import {
 } from "@/lib/operator/data";
 import { formatNigerianPhone } from "@/lib/passenger";
 import { formatLongDate, formatShortDate, formatTime, isPast, lagosDateString } from "@/lib/time";
+import { CrewLocation } from "@/components/safety/crew-location";
 
 export const metadata: Metadata = { title: "Trip" };
 
@@ -122,6 +123,11 @@ async function TripDetail({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="updates-title" className="card space-y-4 p-5">
+          <div className="space-y-2 rounded-2xl border border-white/10 p-3">
+            <p className="text-sm font-medium">Crew phone</p>
+            <p className="text-xs text-mist-400">On the bus, open this page on the crew&apos;s phone and share its location. Passengers and the people they share with see where the bus is.</p>
+            <CrewLocation tripId={tripId} />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="updates-title" className="font-display text-lg font-semibold">
               Trip status

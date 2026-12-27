@@ -10,6 +10,8 @@ import { requireOperator } from "@/lib/operator/auth";
 import { parsePeriod, periodRange, periodTotals, type DashboardPeriod } from "@/lib/operator/dashboard";
 import { getDailyStats, getDashboard, listTrips } from "@/lib/operator/data";
 import { addDays, formatLongDate, lagosDateString, lagosLocalToUtc } from "@/lib/time";
+import { AlertsPanel } from "@/components/safety/alerts-panel";
+import { listOpenAlerts } from "@/lib/safety/data";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -42,10 +44,11 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
   await io(); // "today" depends on the current time
   const today = lagosDateString();
   const range = periodRange(period, today);
-  const [stats, trips, daily] = await Promise.all([
+  const [stats, trips, daily, alerts] = await Promise.all([
     getDashboard(today),
     listTrips(lagosLocalToUtc(today, "00:00")!, lagosLocalToUtc(addDays(today, 1), "00:00")!),
     getDailyStats(range.from, range.to),
+    listOpenAlerts(),
   ]);
   const totals = periodTotals(daily);
   const loadPct = stats.seatsToday ? Math.round((stats.seatsSoldToday / stats.seatsToday) * 100) : 0;
@@ -56,6 +59,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
       <PageHeader title={`Good to see you, ${firstName}`} description={formatLongDate(today)} action={{ href: "/operator/trips/new", label: "Add trip" }} />
 
       {notice === "owner-only" && <Notice>That page is for the owner only.</Notice>}
+
+      <AlertsPanel alerts={alerts} />
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.revenueTodayNgn !== null ? (
