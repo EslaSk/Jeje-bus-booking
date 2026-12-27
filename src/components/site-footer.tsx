@@ -24,6 +24,10 @@ export function SiteFooter() {
               Prestige
             </Link>
             {" · "}
+            <Link href="/business" className={LINK}>
+              Jeje Business
+            </Link>
+            {" · "}
             <Link href="/express/track" className={LINK}>
               <T k="footer.track" />
             </Link>

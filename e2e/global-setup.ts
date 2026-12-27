@@ -62,6 +62,12 @@ export default async function globalSetup() {
   const { error: charterError } = await admin.from("charters").delete().eq("customer_id", user.id);
   if (charterError) throw charterError;
 
+  // Jeje Business: one company per person, so start each run outside any company.
+  const { error: memberError } = await admin.from("company_members").delete().eq("user_id", user.id);
+  if (memberError) throw memberError;
+  const { error: companyError } = await admin.from("companies").delete().eq("created_by", user.id);
+  if (companyError) throw companyError;
+
   // A test promo code that never runs out.
   const { error: promoError } = await admin.from("promo_codes").upsert(
     E2E_PROMO.codes.map((code) => ({

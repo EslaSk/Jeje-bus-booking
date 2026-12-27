@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BookingSkeleton } from "@/components/booking/booking-states";
+import { WorkTrip } from "@/components/business/work-trip";
 import { ChevronLeftIcon } from "@/components/icons";
 import { ACCOUNT } from "@/lib/auth/paths";
 import { requirePassenger } from "@/lib/auth/passenger";
@@ -132,6 +133,11 @@ async function CharterView({ params }: { params: Promise<{ code: string }> }) {
           </p>
         </section>
       </div>
+      {c.status !== "cancelled" && c.status !== "expired" && (
+        <Suspense fallback={null}>
+          <WorkTrip code={c.code} />
+        </Suspense>
+      )}
     </div>
   );
 }

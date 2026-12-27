@@ -151,6 +151,13 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
       {waitlist.length > 0 && <WaitlistSection entries={waitlist} />}
       {charters.length > 0 && <ChartersSection charters={charters} />}
       {parcels.length > 0 && <ParcelsSection parcels={parcels} />}
+      <p className="text-sm text-mist-400">
+        Travel for work?{" "}
+        <Link href="/business" className="text-accent underline-offset-4 hover:underline">
+          Jeje Business
+        </Link>{" "}
+        puts your company&apos;s trips in one report.
+      </p>
 
       <section aria-labelledby="past-title" className="space-y-3">
         <h2 id="past-title" className="font-display text-xl font-semibold">
