@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { HomeSearch } from "@/components/home/home-search";
 import { PopularRoutes, PopularRoutesSkeleton } from "@/components/home/popular-routes";
 import { RideTypes, RideTypesSkeleton } from "@/components/home/ride-types";
+import { PassengerReviews } from "@/components/home/passenger-reviews";
 import { SearchFormSkeleton } from "@/components/search/search-form-skeleton";
 import { T } from "@/components/i18n/t";
 
@@ -71,6 +72,10 @@ export default function HomePage() {
             <RideTypes />
           </Suspense>
         </section>
+
+        <Suspense fallback={null}>
+          <PassengerReviews />
+        </Suspense>
       </div>
     </main>
   );

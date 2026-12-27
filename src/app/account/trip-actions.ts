@@ -22,7 +22,7 @@ export async function rateTrip(reference: string, _prev: RatingState, formData: 
   if (!parsed.ok) return { error: parsed.error };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("rate_trip", { p_reference: code, p_stars: parsed.stars, p_comment: parsed.comment ?? undefined });
+  const { error } = await supabase.rpc("rate_trip", { p_reference: code, p_stars: parsed.stars, p_comment: parsed.comment ?? undefined, p_public: formData.get("public") === "on" });
   if (error) {
     if (error.message.includes("TOO_EARLY")) return { error: "You can rate this trip once it has arrived." };
     if (error.message.includes("NOT_FOUND")) return { error: "Only the account that made this booking can rate it." };

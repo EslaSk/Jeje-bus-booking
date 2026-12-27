@@ -16,6 +16,14 @@ export function SiteFooter() {
               <T k="footer.help" />
             </Link>
             {" · "}
+            <Link href="/faq" className={LINK}>
+              FAQ
+            </Link>
+            {" · "}
+            <Link href="/reviews" className={LINK}>
+              Reviews
+            </Link>
+            {" · "}
             <Link href="/charter" className={LINK}>
               <T k="footer.hireBus" />
             </Link>

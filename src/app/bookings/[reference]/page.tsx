@@ -21,6 +21,9 @@ import { normalizeReferenceCode } from "@/lib/codes";
 import { formatNaira } from "@/lib/money";
 import { formatLongDate, formatTime, isPast } from "@/lib/time";
 import { io } from "next/cache";
+import { getPassengerSession } from "@/lib/auth/passenger";
+import { getMyReviewVisibility } from "@/lib/reviews/data";
+import { reviewerName } from "@/lib/reviews/reviews";
 
 export const metadata: Metadata = { title: "Your tickets", robots: { index: false } };
 
@@ -104,7 +107,9 @@ function Confirmation({ booking }: { booking: Booking }) {
           <h2 id="rate-title" className="font-display text-lg font-semibold">
             {booking.rating ? "Your rating" : "Rate your trip"}
           </h2>
-          <RatingForm action={rateTrip.bind(null, booking.reference)} initial={booking.rating} />
+          <Suspense fallback={null}>
+            <RatingSection booking={booking} />
+          </Suspense>
         </section>
       )}
 
@@ -227,4 +232,10 @@ function Cancelled({ booking }: { booking: Booking }) {
       </div>
     </section>
   );
+}
+
+async function RatingSection({ booking }: { booking: Booking }) {
+  const [session, visibility] = await Promise.all([getPassengerSession(), booking.rating ? getMyReviewVisibility(booking.bookingId) : Promise.resolve(null)]);
+  const signedAs = reviewerName(session.status === "passenger" ? session.profile.fullName : booking.passengerName);
+  return <RatingForm action={rateTrip.bind(null, booking.reference)} initial={booking.rating} signedAs={signedAs} visibility={visibility} />;
 }

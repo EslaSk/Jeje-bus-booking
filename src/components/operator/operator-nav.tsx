@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/operator/parcels", label: "Parcels" },
   { href: "/operator/charters", label: "Charters" },
   { href: "/operator/inbox", label: "Inbox" },
+  { href: "/operator/reviews", label: "Reviews" },
 ];
 
 /** Money and settings: owners only (the database enforces it too). */
