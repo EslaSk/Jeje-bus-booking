@@ -9,7 +9,10 @@ import { whatsappShare } from "@/lib/trip-live";
 export function ShareTrip({ reference, existing, firstName, destination }: { reference: string; existing: { url: string; token: string } | null; firstName: string; destination: string }) {
   const [state, action] = useActionState<ShareState, FormData>(createShare.bind(null, reference), {});
   const [copied, setCopied] = useState(false);
-  const url = state.url ?? existing?.url ?? null;
+  // A link stopped here stays hidden, even though the last "make a link" result still holds it.
+  const [stopped, setStopped] = useState<string | null>(null);
+  const latest = state.url ?? existing?.url ?? null;
+  const url = latest && latest.split("/").pop() !== stopped ? latest : null;
   const token = url ? url.split("/").pop()! : null;
 
   return (
@@ -42,7 +45,13 @@ export function ShareTrip({ reference, existing, firstName, destination }: { ref
               Send on WhatsApp
             </a>
             {token && (
-              <form action={revokeShare.bind(null, token)}>
+              <form
+                action={async () => {
+                  await revokeShare(token);
+                  setStopped(token);
+                  setCopied(false);
+                }}
+              >
                 <SubmitButton pendingText="Stopping…" className="btn-ghost px-4 py-2 text-sm text-danger">
                   Stop sharing
                 </SubmitButton>
