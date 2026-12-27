@@ -1,6 +1,7 @@
 import { TicketIcon } from "@/components/icons";
 import type { Booking } from "@/lib/bookings";
 import { ticketQrSvg } from "@/lib/qr";
+import { slipHref } from "@/lib/tickets/slip-pdf";
 import { TicketCard } from "./ticket-card";
 
 /** One ticket card, with its own QR code, per seat in the booking. */
@@ -37,6 +38,7 @@ export async function TicketList({ booking }: { booking: Booking }) {
               pricePerSeatNgn={trip.pricePerSeatNgn}
               index={i + 1}
               count={count}
+              slipHref={booking.status === "paid" ? slipHref(booking.reference, ticket.ticketNumber) : undefined}
             />
           </li>
         ))}

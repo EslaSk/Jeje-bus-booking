@@ -145,3 +145,42 @@ describe("Checkout", () => {
     );
   });
 });
+
+describe("Checkout: OPay and crypto (demo)", () => {
+  it("pays with OPay and sends only the payment result, not the phone number", async () => {
+    const user = userEvent.setup();
+    completePayment.mockResolvedValue({ ok: true });
+    renderCheckout();
+    await user.click(screen.getByRole("radio", { name: "OPay" }));
+    await user.type(screen.getByLabelText("OPay phone number"), "0803 123 4567");
+    await user.click(screen.getByRole("button", { name: /Send payment request for ₦39,000/ }));
+    await vi.waitFor(() => expect(completePayment).toHaveBeenCalledTimes(1));
+    const [ref, result] = completePayment.mock.calls[0];
+    expect(ref).toBe("JJ-4KQ9TX");
+    expect(result).toMatchObject({ status: "success", method: "opay", amountNgn: 39_000 });
+    expect(JSON.stringify(result)).not.toMatch(/803|1234567/);
+  });
+
+  it("shows a declined OPay request and keeps the seats held", async () => {
+    const user = userEvent.setup();
+    renderCheckout();
+    await user.click(screen.getByRole("radio", { name: "OPay" }));
+    await user.type(screen.getByLabelText("OPay phone number"), "0800 000 0000");
+    await user.click(screen.getByRole("button", { name: /Send payment request/ }));
+    expect(await screen.findByTestId("payment-error")).toHaveTextContent("declined in OPay");
+    expect(completePayment).not.toHaveBeenCalled();
+  });
+
+  it("quotes crypto at the demo rate with a demo address, then simulates the payment", async () => {
+    const user = userEvent.setup();
+    completePayment.mockResolvedValue({ ok: true });
+    renderCheckout();
+    await user.click(screen.getByRole("radio", { name: "Crypto" }));
+    expect(screen.getByTestId("crypto-amount")).toHaveTextContent("24.38 USDT"); // 39,000 / 1,600 = 24.375 -> up
+    await user.click(screen.getByRole("radio", { name: "BTC" }));
+    expect(screen.getByTestId("crypto-amount")).toHaveTextContent("0.00024375 BTC");
+    expect(screen.getByTestId("crypto-address")).toHaveTextContent(/^DEMO/);
+    await user.click(screen.getByRole("button", { name: "Simulate payment received" }));
+    await vi.waitFor(() => expect(completePayment).toHaveBeenCalledWith("JJ-4KQ9TX", expect.objectContaining({ method: "crypto", amountNgn: 39_000 })));
+  });
+});

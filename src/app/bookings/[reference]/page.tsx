@@ -1,3 +1,5 @@
+import { PAYMENT_METHOD_LABELS } from "@/lib/payments/types";
+import { slipHref } from "@/lib/tickets/slip-pdf";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -41,7 +43,6 @@ async function ConfirmationView({ params }: { params: Promise<{ reference: strin
   return <Confirmation booking={booking} />;
 }
 
-const METHOD_LABEL = { card: "Card", bank_transfer: "Bank transfer" } as const;
 
 function Confirmation({ booking }: { booking: Booking }) {
   return (
@@ -87,7 +88,7 @@ function Confirmation({ booking }: { booking: Booking }) {
             {booking.paymentMethod && (
               <div className="flex justify-between gap-4">
                 <dt className="text-mist-400">Paid by</dt>
-                <dd>{METHOD_LABEL[booking.paymentMethod]} (demo)</dd>
+                <dd>{PAYMENT_METHOD_LABELS[booking.paymentMethod]} (demo)</dd>
               </div>
             )}
             {booking.paidAt && (
@@ -112,6 +113,9 @@ function Confirmation({ booking }: { booking: Booking }) {
             )}
           </dl>
           <div className="no-print mt-4 space-y-3 border-t border-white/5 pt-4">
+            <a href={slipHref(booking.reference)} download className="btn-primary w-full text-sm" data-testid="slips-download">
+              Download boarding passes (PDF)
+            </a>
             <PrintButton />
             {booking.passengerId && !isPast(booking.trip.departureAt) && (
               <Link href={`/bookings/${booking.reference}/cancel`} className="btn-ghost w-full text-sm">

@@ -96,3 +96,23 @@ describe("mock gateway", () => {
     expect(refs.size).toBe(200);
   });
 });
+
+describe("mock OPay and crypto", () => {
+  const request = { bookingReference: "JJ-4KQ9TX", amountNgn: 37_000, email: "ada@example.com" };
+  const gw = createMockGateway({ wait: async () => {} });
+
+  it("approves an OPay request for a valid number", async () => {
+    const r = await gw.payByOpay(request, "0803 123 4567");
+    expect(r).toMatchObject({ status: "success", method: "opay", amountNgn: 37_000, bookingReference: "JJ-4KQ9TX" });
+  });
+
+  it("declines the OPay test number and refuses a bad number", async () => {
+    expect(await gw.payByOpay(request, "0800 000 0000")).toMatchObject({ status: "failed", method: "opay", reason: "cancelled" });
+    expect(await gw.payByOpay(request, "12345")).toMatchObject({ status: "failed", reason: "error" });
+  });
+
+  it("confirms a crypto payment", async () => {
+    const quote = { asset: "USDT" as const, network: "Tron (TRC-20)", amount: "23.13", rateNgn: 1600, address: "DEMO0", demo: true };
+    expect(await gw.confirmCrypto(request, quote)).toMatchObject({ status: "success", method: "crypto" });
+  });
+});

@@ -7,10 +7,14 @@
  *   anything else        -> declined: "Card declined. Try a test card."
  *
  * Bank transfers always succeed once the customer says they have paid.
+ * OPay: any valid Nigerian number approves, except 0800 000 0000, which
+ * declines (to try the failure path). Crypto always succeeds once the
+ * customer presses "simulate payment received".
  */
 import { CODE_ALPHABET, type RandomSource } from "../codes";
 import { validateCard } from "./card";
-import type { CardDetails, PaymentGateway, PaymentRequest, PaymentResult, TransferAccount } from "./types";
+import { normalizeNigerianPhone } from "../passenger";
+import type { CardDetails, CryptoQuote, PaymentGateway, PaymentMethod, PaymentRequest, PaymentResult, TransferAccount } from "./types";
 
 export const MOCK_PROVIDER = "mock";
 
@@ -18,6 +22,9 @@ export const TEST_CARDS = {
   success: "4111111111111111",
   declined: "4000000000000002",
 } as const;
+
+/** OPay test number that declines the request. */
+export const OPAY_DECLINE_PHONE = "+2348000000000";
 
 /** How long the fake bank takes to answer: 2 to 3 seconds, per the spec. */
 export const MOCK_PROCESSING_MS = 2400;
@@ -54,7 +61,7 @@ type Options = {
 const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function createMockGateway({ processingMs = MOCK_PROCESSING_MS, wait = defaultWait, random }: Options = {}): PaymentGateway {
-  const success = (request: PaymentRequest, method: "card" | "bank_transfer"): PaymentResult => ({
+  const success = (request: PaymentRequest, method: PaymentMethod): PaymentResult => ({
     status: "success",
     provider: MOCK_PROVIDER,
     method,
@@ -84,6 +91,24 @@ export function createMockGateway({ processingMs = MOCK_PROCESSING_MS, wait = de
       void account; // a real provider would match the incoming transfer to this account
       await wait(processingMs);
       return success(request, "bank_transfer");
+    },
+
+    async payByOpay(request: PaymentRequest, phone: string): Promise<PaymentResult> {
+      const number = normalizeNigerianPhone(phone);
+      if (!number) {
+        return { status: "failed", provider: MOCK_PROVIDER, method: "opay", reason: "error", message: "Enter the phone number on your OPay account." };
+      }
+      await wait(processingMs);
+      if (number === OPAY_DECLINE_PHONE) {
+        return { status: "failed", provider: MOCK_PROVIDER, method: "opay", reason: "cancelled", message: "The payment request was declined in OPay." };
+      }
+      return success(request, "opay");
+    },
+
+    async confirmCrypto(request: PaymentRequest, quote: CryptoQuote): Promise<PaymentResult> {
+      void quote; // a real provider would watch the address for this amount
+      await wait(processingMs);
+      return success(request, "crypto");
     },
   };
 }

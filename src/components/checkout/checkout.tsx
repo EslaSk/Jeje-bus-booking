@@ -14,7 +14,16 @@ import {
   type CardField,
 } from "@/lib/payments/card";
 import { createMockGateway, TEST_CARDS } from "@/lib/payments/mock-gateway";
-import type { PaymentGateway, PaymentMethod, PaymentResult, TransferAccount } from "@/lib/payments/types";
+import {
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
+  type CryptoAsset,
+  type PaymentGateway,
+  type PaymentMethod,
+  type PaymentResult,
+  type TransferAccount,
+} from "@/lib/payments/types";
+import { CryptoPanel, OpayPanel } from "./alt-methods";
 import { PaymentSuccess } from "./payment-success";
 
 type Props = {
@@ -120,6 +129,19 @@ export function Checkout({
     await settle(await gateway.confirmTransfer({ bookingReference: reference, amountNgn, email }, transferAccount));
   }
 
+  async function payByOpay(phone: string) {
+    if (processing) return;
+    setPhase({ kind: "processing", method: "opay" });
+    await settle(await gateway.payByOpay({ bookingReference: reference, amountNgn, email }, phone));
+  }
+
+  async function confirmCrypto(asset: CryptoAsset) {
+    if (processing) return;
+    setPhase({ kind: "processing", method: "crypto" });
+    const { cryptoQuote } = await import("@/lib/payments/crypto");
+    await settle(await gateway.confirmCrypto({ bookingReference: reference, amountNgn, email }, cryptoQuote(amountNgn, asset, reference)));
+  }
+
   if (phase.kind === "success") {
     return <PaymentSuccess reference={reference} seats={seats} delayMs={successDelayMs} />;
   }
@@ -152,13 +174,8 @@ export function Checkout({
 
       <fieldset className="mt-4" disabled={processing}>
         <legend className="sr-only">Payment method</legend>
-        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/8 bg-ink-900/60 p-1.5">
-          {(
-            [
-              ["card", "Card"],
-              ["bank_transfer", "Bank transfer"],
-            ] as const
-          ).map(([value, label]) => (
+        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/8 bg-ink-900/60 p-1.5 sm:grid-cols-4">
+          {PAYMENT_METHODS.map((value) => [value, PAYMENT_METHOD_LABELS[value]] as const).map(([value, label]) => (
             <label
               key={value}
               className={`flex cursor-pointer items-center justify-center rounded-xl px-3 py-2.5 text-sm font-medium transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
@@ -252,6 +269,10 @@ export function Checkout({
 
           <PayButton processing={processing} label={`Pay ${formatNaira(amountNgn)}`} />
         </form>
+      ) : method === "opay" ? (
+        <OpayPanel amountNgn={amountNgn} processing={processing} onPay={payByOpay} />
+      ) : method === "crypto" ? (
+        <CryptoPanel amountNgn={amountNgn} reference={reference} processing={processing} onConfirm={confirmCrypto} />
       ) : (
         <div className="mt-5 space-y-4">
           <div className="rounded-2xl border border-white/8 bg-ink-900/60 p-4" data-testid="transfer-account">
@@ -292,7 +313,7 @@ export function Checkout({
   );
 }
 
-function PayButton({ processing, label, onClick }: { processing: boolean; label: string; onClick?: () => void }) {
+export function PayButton({ processing, label, onClick }: { processing: boolean; label: string; onClick?: () => void }) {
   return (
     <button
       type={onClick ? "button" : "submit"}
@@ -305,6 +326,13 @@ function PayButton({ processing, label, onClick }: { processing: boolean; label:
     </button>
   );
 }
+
+const PROCESSING_TEXT: Record<PaymentMethod, string> = {
+  card: "Contacting your bank…",
+  bank_transfer: "Checking for your transfer…",
+  opay: "Waiting for you to approve in OPay…",
+  crypto: "Watching for your payment…",
+};
 
 /** 2 to 3 seconds of "talking to the bank". Static under reduced motion. */
 function Processing({ method }: { method: PaymentMethod }) {
@@ -321,7 +349,7 @@ function Processing({ method }: { method: PaymentMethod }) {
           <span className="processing-bus absolute top-1/2 left-2 h-4 w-8 -translate-y-1/2 rounded-md bg-accent shadow-glow-sm" aria-hidden="true" />
         </div>
         <p className="mt-4 font-display text-lg font-semibold">
-          {method === "card" ? "Contacting your bank…" : "Checking for your transfer…"}
+          {PROCESSING_TEXT[method]}
         </p>
         <p className="mt-1 text-sm text-mist-400">Please don&apos;t close this page.</p>
       </div>

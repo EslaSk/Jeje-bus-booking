@@ -11,7 +11,17 @@
  *      and for the right amount, and only then marks the booking paid.
  */
 
-export type PaymentMethod = "card" | "bank_transfer";
+export type PaymentMethod = "card" | "bank_transfer" | "opay" | "crypto";
+
+/** Every method, in the order checkout shows them. All are mock in demo mode. */
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ["card", "bank_transfer", "opay", "crypto"];
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: "Card",
+  bank_transfer: "Bank transfer",
+  opay: "OPay",
+  crypto: "Crypto",
+};
 
 /** What we are asking the customer to pay. */
 export type PaymentRequest = {
@@ -58,6 +68,20 @@ export type TransferAccount = {
   demo: boolean;
 };
 
+export type CryptoAsset = "USDT" | "USDC" | "BTC";
+
+/** What to send for a crypto payment. Amounts are strings so they are shown exactly. */
+export type CryptoQuote = {
+  asset: CryptoAsset;
+  network: string;
+  /** e.g. "23.13" USDT or "0.00014456" BTC, rounded up so the naira total is covered. */
+  amount: string;
+  /** Naira per 1 unit of the asset, the fixed demo rate. */
+  rateNgn: number;
+  address: string;
+  demo: boolean;
+};
+
 /** Runs in the browser. */
 export interface PaymentGateway {
   readonly provider: string;
@@ -65,6 +89,10 @@ export interface PaymentGateway {
   payByCard(request: PaymentRequest, card: CardDetails): Promise<PaymentResult>;
   /** Resolves once the provider has seen the transfer (or gives up). */
   confirmTransfer(request: PaymentRequest, account: TransferAccount): Promise<PaymentResult>;
+  /** Sends a payment request to the passenger's OPay app and waits for approval. */
+  payByOpay(request: PaymentRequest, phone: string): Promise<PaymentResult>;
+  /** Resolves once the crypto payment to the shown address is seen. */
+  confirmCrypto(request: PaymentRequest, quote: CryptoQuote): Promise<PaymentResult>;
 }
 
 /** Runs on the server. Decides whether a reported success can be trusted. */

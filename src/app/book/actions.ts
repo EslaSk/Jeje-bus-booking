@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import {
   ACCESS_COOKIE,
   ACCESS_COOKIE_MAX_AGE,
@@ -14,7 +15,8 @@ import {
   readHoldCookie,
 } from "@/lib/bookings";
 import { generateReferenceCode, generateTicketNumbers, normalizeReferenceCode } from "@/lib/codes";
-import { getPassengerSession } from "@/lib/auth/passenger";
+import { getPassengerSession, siteOrigin } from "@/lib/auth/passenger";
+import { sendBookingConfirmation } from "@/lib/email/booking-emails";
 import { quoteBooking } from "@/lib/booking-quote";
 import { normalizePromoCode, promoErrorMessage } from "@/lib/promo";
 import { parseHoldError, type HoldError } from "@/lib/holds";
@@ -225,6 +227,10 @@ export async function completePayment(reference: string, paymentResult: unknown)
   // The hold is over: keep access to the paid booking, forget the hold.
   await rememberBooking(booking.reference, booking.bookingId);
   (await cookies()).delete(HOLD_COOKIE);
+
+  // Email the confirmation with the PDF slips after the response, so paying stays fast.
+  const siteUrl = await siteOrigin();
+  after(() => sendBookingConfirmation(booking.bookingId, siteUrl));
   return { ok: true };
 }
 

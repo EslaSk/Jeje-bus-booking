@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import type { Booking } from "../bookings";
+import { confirmationEmail, reminderEmail, reminderWindow } from "./templates";
+
+const booking = {
+  bookingId: "b1",
+  reference: "JJ-4KQ9TX",
+  status: "paid",
+  expiresAt: null,
+  paidAt: "2026-12-27T10:00:00Z",
+  passengerName: "Ada <Obi>",
+  phone: "+2348031234567",
+  email: "ada@example.com",
+  paymentMethod: "opay",
+  paymentReference: "MOCK-AAAAAAAAAA",
+  amountPaidNgn: 33_300,
+  passengerId: "p1",
+  cancelledAt: null,
+  refundNgn: null,
+  cancelledSeats: [],
+  pricing: { subtotalNgn: 37_000, loyaltyPercent: 10, promoPercent: 0, discountNgn: 3_700, upgradeDiscountNgn: 0 },
+  promo: null,
+  trip: {
+    id: "t1",
+    departureAt: "2026-12-30T06:30:00.000Z",
+    pricePerSeatNgn: 18_500,
+    origin: "Lagos",
+    originTerminal: "Jibowu Terminal",
+    destination: "Abuja",
+    destinationTerminal: "Utako Park",
+    vehicleTypeSlug: "coach",
+    vehicleTypeName: "Long-distance coach",
+    vehicleName: "Coach 3",
+    plateNumber: "KJA-214HA",
+  },
+  tickets: [
+    { seatNumber: "4A", ticketNumber: "TKT-AAAAA2" },
+    { seatNumber: "4B", ticketNumber: "TKT-BBBBB2" },
+  ],
+} satisfies Booking;
+
+describe("confirmationEmail", () => {
+  const e = confirmationEmail(booking, "https://jejebus.vercel.app");
+  it("has the route, Lagos time, both seats, the amount, and a link", () => {
+    expect(e.subject).toBe("Booking confirmed: Lagos to Abuja, Wednesday, 30 December 2026 (JJ-4KQ9TX)");
+    for (const part of ["07:30", "Seat 4A", "TKT-BBBBB2", "₦33,300 by opay (demo)", "https://jejebus.vercel.app/bookings/JJ-4KQ9TX"]) {
+      expect(e.text).toContain(part);
+    }
+    expect(e.html).toContain("2 seats are");
+  });
+  it("escapes HTML in names", () => {
+    expect(e.html).toContain("Ada &lt;Obi&gt;");
+    expect(e.html).not.toContain("<Obi>");
+  });
+  it("never contains the phone number", () => {
+    expect(e.html + e.text).not.toContain("8031234567");
+  });
+});
+
+describe("reminderEmail", () => {
+  it("says tomorrow with the time and terminal", () => {
+    const e = reminderEmail(booking, "https://jejebus.vercel.app");
+    expect(e.subject).toBe("Reminder: Lagos to Abuja tomorrow at 07:30 (JJ-4KQ9TX)");
+    expect(e.text).toContain("tomorrow at 07:30 from Jibowu Terminal");
+  });
+});
+
+describe("reminderWindow", () => {
+  it("covers all of tomorrow in Lagos", () => {
+    // 08:00 Lagos on 29 Dec -> departures on 30 Dec, Lagos midnight to midnight.
+    expect(reminderWindow(new Date("2026-12-29T07:00:00Z"))).toEqual({ from: "2026-12-29T23:00:00.000Z", to: "2026-12-30T23:00:00.000Z" });
+    // Just before midnight in Lagos is still "today" there.
+    expect(reminderWindow(new Date("2026-12-29T22:30:00Z")).from).toBe("2026-12-29T23:00:00.000Z");
+  });
+});

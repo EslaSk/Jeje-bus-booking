@@ -20,6 +20,8 @@ export type TicketCardProps = {
   pricePerSeatNgn: number;
   index: number;
   count: number;
+  /** Paid tickets: where this seat's PDF slip downloads from. */
+  slipHref?: string;
 };
 
 /**
@@ -84,6 +86,17 @@ export function TicketCard(props: TicketCardProps) {
           <p className="mt-2 font-mono text-xs tracking-wide text-mist-300" data-testid="ticket-number">
             {props.ticketNumber}
           </p>
+          {props.slipHref && (
+            <a
+              href={props.slipHref}
+              download
+              className="no-print mt-2 inline-block text-xs text-accent underline-offset-4 hover:underline"
+              data-testid="slip-download"
+              aria-label={`Download the PDF slip for seat ${props.seatNumber}`}
+            >
+              Download slip (PDF)
+            </a>
+          )}
         </div>
 
         <figure className="relative ml-auto sm:ml-0">

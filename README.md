@@ -24,8 +24,12 @@ Built as a portfolio project. Payments are simulated and no money moves.
   keyboard and a screen reader, and on a phone.
 - Seats are held for 10 minutes while you add passenger details. If someone
   beats you to a seat, you see "Seat 4B was just taken".
-- Mock card and bank transfer checkout, then one ticket per seat, each with its
-  own ticket number (`TKT-XXXXXX`) and QR code.
+- Mock checkout by card, bank transfer to a one-time account, OPay, or crypto
+  (USDT, USDC, BTC at a fixed demo rate), then one ticket per seat, each with
+  its own ticket number (`TKT-XXXXXX`) and QR code.
+- Downloadable PDF boarding passes: one small slip per seat, with its QR code.
+- Confirmation email with the slips attached, and a reminder email the day
+  before the trip (through Resend, once a key is set).
 - Reopen a booking on any device with its reference (`JJ-XXXXXX`) plus the
   email or phone used to book.
 
@@ -176,6 +180,11 @@ Use any future expiry and any 3-digit CVV. Bank transfer shows a demo account
 number derived from the booking reference, so it is the same every time you
 come back to that booking.
 
+| Method | Demo behaviour |
+| --- | --- |
+| OPay | Enter any Nigerian mobile number and the request is approved. `0800 000 0000` declines. The number never leaves the browser. Plain labelled option, no OPay branding. |
+| Crypto | Pick USDT (TRC-20), USDC (ERC-20) or BTC. The amount uses a fixed demo rate (₦1,600 per USDT/USDC, ₦160,000,000 per BTC), rounded up, and the address starts with `DEMO`: it is not valid on any network. Press "Simulate payment received". |
+
 How it is built, so Paystack can replace the mock later:
 
 - `src/lib/payments/types.ts` defines one `PaymentGateway` (runs in the browser)
@@ -190,6 +199,24 @@ How it is built, so Paystack can replace the mock later:
   reference plus the email or phone used to book.
 
 `SUPABASE_SERVICE_ROLE_KEY` must be set in `.env.local` for payments to work.
+
+## Boarding passes and emails
+
+- **PDF slips:** `/bookings/<reference>/slips` downloads every seat's slip in
+  one PDF; `?ticket=TKT-XXXXXX` downloads one. Each slip is 6 x 3 inches with
+  the route, Lagos time, seat, ticket number and QR code. The ID number, phone
+  and email are never printed. Same access rule as the booking page.
+- **Confirmation email:** sent after payment, with the slips attached.
+- **Reminder email:** Vercel Cron calls `/api/cron/reminders` every day at
+  07:00 UTC (08:00 in Lagos) and reminds everyone travelling the next day.
+  The same run retries any confirmation that failed in the last two days.
+- Each email goes out once: the server claims the booking by setting
+  `confirmation_sent_at` / `reminder_sent_at` before sending, and clears it
+  again if sending fails.
+- Without `RESEND_API_KEY` nothing is sent (the server logs "email skipped").
+  With Resend's shared test sender (`onboarding@resend.dev`), Resend only
+  delivers to your own Resend account email. To email passengers, verify a
+  domain in Resend and set `EMAIL_FROM` to an address on it.
 
 ## Operator console
 
@@ -305,7 +332,11 @@ variables. The values are under Project Settings > API in Supabase.
 | `JEJE_SHOW_DEMO_LOGIN` | Optional. `true` shows the demo operator login. Read at build time, so redeploy after changing it. |
 | `NEXT_PUBLIC_AUTH_GOOGLE` | Optional. `on` shows "Continue with Google" once Google is set up in Supabase. |
 | `NEXT_PUBLIC_AUTH_APPLE` | Optional. `on` shows "Continue with Apple" (needs a paid Apple Developer account). |
-| `NEXT_PUBLIC_SITE_URL` | Optional. The public address used in sign-up and reset emails. Without it the request's own address is used. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. The public address used in sign-up, reset and booking emails. Without it the request's own address is used. |
+| `RESEND_API_KEY` | Optional, secret. Turns on confirmation and reminder emails. Server only. |
+| `EMAIL_FROM` | Optional. Sender, e.g. `Jeje <tickets@yourdomain.com>` on a domain verified in Resend. Defaults to Resend's test sender. |
+| `EMAIL_REPLY_TO` | Optional. Where passenger replies go. |
+| `CRON_SECRET` | Needed for reminders. Any long random string. Vercel sends it to the cron route; other callers are refused. |
 
 Then deploy. Finally, set the Vercel URL as the Site URL under Supabase
 Authentication > URL Configuration.

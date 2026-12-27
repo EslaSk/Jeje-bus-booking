@@ -8,7 +8,7 @@
  */
 import { isReferenceCode } from "../codes";
 import { MOCK_PROVIDER, MOCK_REFERENCE_PATTERN } from "./mock-gateway";
-import type { PaymentMethod, PaymentSuccess, PaymentVerifier } from "./types";
+import { PAYMENT_METHODS, type PaymentMethod, type PaymentSuccess, type PaymentVerifier } from "./types";
 
 export const mockVerifier: PaymentVerifier = {
   provider: MOCK_PROVIDER,
@@ -24,7 +24,7 @@ export const mockVerifier: PaymentVerifier = {
 
 const VERIFIERS: Record<string, PaymentVerifier> = { [MOCK_PROVIDER]: mockVerifier };
 
-const METHODS: readonly PaymentMethod[] = ["card", "bank_transfer"];
+const METHODS: readonly PaymentMethod[] = PAYMENT_METHODS;
 
 /**
  * Narrows untrusted input from the browser to a PaymentSuccess, keeping only
