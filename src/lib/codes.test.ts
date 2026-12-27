@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  generateCollectionCode,
+  generateParcelCode,
+  isParcelCode,
+  isPaymentReference,
+  normalizeParcelCode,
   CODE_ALPHABET,
   generateReferenceCode,
   generateTicketNumber,
@@ -86,5 +91,25 @@ describe("booking references", () => {
     expect(normalizeReferenceCode("4kq9tx")).toBe("JJ-4KQ9TX");
     expect(normalizeReferenceCode("JJ-4KQ9T")).toBeNull();
     expect(normalizeReferenceCode("JJ-4KQ0TX")).toBeNull();
+  });
+});
+
+describe("parcel codes", () => {
+  it("generates and recognises JX codes, distinct from bookings", () => {
+    const code = generateParcelCode();
+    expect(isParcelCode(code)).toBe(true);
+    expect(isReferenceCode(code)).toBe(false);
+    expect(isPaymentReference(code)).toBe(true);
+    expect(isPaymentReference("JJ-4KQ9TX")).toBe(true);
+    expect(isPaymentReference("XX-4KQ9TX")).toBe(false);
+  });
+  it("normalises what people type", () => {
+    expect(normalizeParcelCode(" jx 4kq9tx ")).toBe("JX-4KQ9TX");
+    expect(normalizeParcelCode("4KQ9TX")).toBe("JX-4KQ9TX");
+    expect(normalizeParcelCode("JX-0O1I00")).toBe(null);
+  });
+  it("makes 4-digit collection codes", () => {
+    expect(generateCollectionCode((b) => b.fill(57))).toBe("7777");
+    expect(generateCollectionCode()).toMatch(/^\d{4}$/);
   });
 });

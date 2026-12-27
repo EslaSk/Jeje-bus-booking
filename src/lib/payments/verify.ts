@@ -6,7 +6,7 @@
  * booking and amount. When Paystack replaces the mock, its verifier calls
  * Paystack's "verify transaction" API with the secret key, here on the server.
  */
-import { isReferenceCode } from "../codes";
+import { isPaymentReference } from "../codes";
 import { MOCK_PROVIDER, MOCK_REFERENCE_PATTERN } from "./mock-gateway";
 import { PAYMENT_METHODS, type PaymentMethod, type PaymentSuccess, type PaymentVerifier } from "./types";
 
@@ -39,7 +39,7 @@ export function parsePaymentSuccess(input: unknown): PaymentSuccess | null {
   if (typeof r.method !== "string" || !METHODS.includes(r.method as PaymentMethod)) return null;
   if (typeof r.transactionRef !== "string" || r.transactionRef.length > 100) return null;
   if (typeof r.amountNgn !== "number" || !Number.isInteger(r.amountNgn) || r.amountNgn <= 0) return null;
-  if (typeof r.bookingReference !== "string" || !isReferenceCode(r.bookingReference)) return null;
+  if (typeof r.bookingReference !== "string" || !isPaymentReference(r.bookingReference)) return null;
   return {
     status: "success",
     provider: r.provider,

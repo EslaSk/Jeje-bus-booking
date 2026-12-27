@@ -37,6 +37,20 @@ type Props = {
   gateway?: PaymentGateway;
   /** How long the success screen shows before opening the confirmation page. */
   successDelayMs?: number;
+  /**
+   * What is being paid for. Seat bookings by default; Jeje Express passes its
+   * own server action, wording, and pages.
+   */
+  purchase?: {
+    complete: (reference: string, result: unknown) => Promise<CompletePaymentResult>;
+    successHref: string;
+    successItems: { label: string; code: string }[];
+    successNote: string;
+    expiredHref: string;
+    expiredTitle: string;
+    expiredAction: string;
+    heldNoun: string;
+  };
 };
 
 type Phase =
@@ -62,7 +76,10 @@ export function Checkout({
   transferAccount,
   gateway = defaultGateway,
   successDelayMs = 1600,
+  purchase,
 }: Props) {
+  const complete = purchase?.complete ?? completePayment;
+  const heldNoun = purchase?.heldNoun ?? "seats are";
   const ids = useId();
   const [method, setMethod] = useState<PaymentMethod>("card");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -85,7 +102,7 @@ export function Checkout({
     }
     let outcome: CompletePaymentResult;
     try {
-      outcome = await completePayment(reference, result);
+      outcome = await complete(reference, result);
     } catch {
       outcome = { ok: false, error: "unavailable" };
     }
@@ -102,7 +119,7 @@ export function Checkout({
     } else {
       setPhase({
         kind: "failed",
-        message: "We couldn't confirm your payment. Your seats are still held, so please try again.",
+        message: `We couldn't confirm your payment. Your ${heldNoun} still held, so please try again.`,
       });
     }
   }
@@ -143,7 +160,11 @@ export function Checkout({
   }
 
   if (phase.kind === "success") {
-    return <PaymentSuccess reference={reference} seats={seats} delayMs={successDelayMs} />;
+    return purchase ? (
+      <PaymentSuccess reference={reference} items={purchase.successItems} href={purchase.successHref} note={purchase.successNote} delayMs={successDelayMs} />
+    ) : (
+      <PaymentSuccess reference={reference} seats={seats} delayMs={successDelayMs} />
+    );
   }
 
   if (phase.kind === "expired") {
@@ -153,11 +174,11 @@ export function Checkout({
           <AlertIcon className="size-6" />
         </span>
         <p className="mt-4 font-display text-xl font-semibold" data-testid="hold-expired">
-          Your seat hold expired. Please select your seats again.
+          {purchase?.expiredTitle ?? "Your seat hold expired. Please select your seats again."}
         </p>
-        <p className="mt-2 text-sm text-mist-400">No payment was taken. We&apos;ve released the seats.</p>
-        <Link href={`/trips/${tripId}`} className="btn-primary mt-6">
-          Select seats again
+        <p className="mt-2 text-sm text-mist-400">No payment was taken.{purchase ? "" : " We’ve released the seats."}</p>
+        <Link href={purchase?.expiredHref ?? `/trips/${tripId}`} className="btn-primary mt-6">
+          {purchase?.expiredAction ?? "Select seats again"}
         </Link>
       </section>
     );
@@ -209,7 +230,7 @@ export function Checkout({
           <AlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
           <div>
             <p className="font-medium text-danger">{phase.message}</p>
-            <p className="mt-1 text-mist-300">Your seats are still held. Try again or switch payment method.</p>
+            <p className="mt-1 text-mist-300">Your {heldNoun} still held. Try again or switch payment method.</p>
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountLink } from "./auth/account-link";
-import { TicketIcon } from "./icons";
+import { BagIcon, TicketIcon } from "./icons";
 import { Logo } from "./logo";
 
 export function SiteHeader() {
@@ -14,6 +14,10 @@ export function SiteHeader() {
             <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)]" aria-hidden="true" />
             Live seat availability
           </p>
+          <Link href="/express" className="btn-ghost px-3 py-1.5 text-sm">
+            <BagIcon className="size-4 text-accent" />
+            <span className="max-sm:sr-only">Jeje Express</span>
+          </Link>
           <Link href="/bookings" className="btn-ghost px-3 py-1.5 text-sm">
             <TicketIcon className="size-4 text-accent" />
             <span className="max-sm:sr-only">Find my booking</span>

@@ -297,3 +297,6 @@ begin
   insert into public.operators (user_id, full_name, role) values (operator_id, 'Demo Operator', 'owner');
 end;
 $$;
+
+-- Jeje Express hold space per vehicle type (units: small parcel 1, medium 2, large 4).
+update public.vehicle_types set parcel_capacity = case slug when 'minibus' then 20 when 'comfort' then 6 when 'coach' then 60 else 0 end;

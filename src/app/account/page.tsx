@@ -9,6 +9,8 @@ import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { loyaltyTrips, rebookHref, splitAccountTrips } from "@/lib/account";
 import { requirePassenger, siteOrigin, type PassengerProfile } from "@/lib/auth/passenger";
 import { ACCOUNT, MESSAGES, REGISTER } from "@/lib/auth/paths";
+import { listMyParcels, type Parcel } from "@/lib/express/data";
+import { PARCEL_STATUS_LABELS } from "@/lib/express/parcels";
 import { getMyReferrals, type Referrals } from "@/lib/booking-quote";
 import { computeLoyalty, LOYALTY_LEVELS, type LoyaltySummary } from "@/lib/loyalty";
 import { listAccountBookings, myTripStatuses, myWaitlist, type AccountBooking, type WaitlistEntry } from "@/lib/bookings";
@@ -47,7 +49,8 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   const supabase = await createClient();
-  const [bookings, referrals, origin, saved, threads, statuses, waitlist] = await Promise.all([
+  await io(); // parcel expiry and trip status depend on the current time
+  const [bookings, referrals, origin, saved, threads, statuses, waitlist, parcels] = await Promise.all([
     listAccountBookings(profile.userId),
     getMyReferrals(),
     siteOrigin(),
@@ -63,9 +66,9 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
     listMyThreads(),
     myTripStatuses(),
     myWaitlist(),
+    listMyParcels(profile.userId),
   ]);
   const unread = threads.filter(hasUnreadReply).length;
-  await io(); // upcoming vs past depends on the current time
   const trips = splitAccountTrips(bookings);
   const loyalty = computeLoyalty({ signupAt: profile.memberSince, trips: loyaltyTrips(bookings), now: new Date() });
   const referralLink = `${origin}${REGISTER}?ref=${profile.referralCode}`;
@@ -143,6 +146,7 @@ async function AccountView({ searchParams }: { searchParams: Promise<Record<stri
       </section>
 
       {waitlist.length > 0 && <WaitlistSection entries={waitlist} />}
+      {parcels.length > 0 && <ParcelsSection parcels={parcels} />}
 
       <section aria-labelledby="past-title" className="space-y-3">
         <h2 id="past-title" className="font-display text-xl font-semibold">
@@ -460,6 +464,38 @@ function AccountSkeleton() {
       <div className="skeleton h-40" />
       <div className="skeleton h-40" />
     </div>
+  );
+}
+
+function ParcelsSection({ parcels }: { parcels: Parcel[] }) {
+  return (
+    <section aria-labelledby="parcels-title" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="parcels-title" className="font-display text-xl font-semibold">
+          Parcels
+        </h2>
+        <Link href="/express" className="text-sm text-accent underline-offset-4 hover:underline">
+          Send another
+        </Link>
+      </div>
+      <ul className="space-y-2.5" data-testid="account-parcels">
+        {parcels.slice(0, 10).map((p) => (
+          <li key={p.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">
+                {p.trip.origin} → {p.trip.destination} <span className="font-mono text-sm text-mist-400">{p.code}</span>
+              </p>
+              <p className="text-sm text-mist-400">
+                {formatShortDate(p.trip.departureAt)} · to {p.receiverName} · {PARCEL_STATUS_LABELS[p.status]}
+              </p>
+            </div>
+            <Link href={p.status === "pending" ? `/express/parcels/${p.code}/pay` : `/express/parcels/${p.code}`} className="btn-ghost px-4 py-2 text-sm">
+              {p.status === "pending" ? "Pay now" : "View"}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -59,3 +59,34 @@ export function normalizeReferenceCode(input: string): string | null {
   const code = REFERENCE_PREFIX + body;
   return isReferenceCode(code) ? code : null;
 }
+
+// --- Jeje Express parcel codes (JX-4KQ9TX) ----------------------------------------
+
+export const PARCEL_PREFIX = "JX-";
+const PARCEL_PATTERN = /^JX-[A-HJ-NP-Z2-9]{6}$/;
+
+export function generateParcelCode(random: RandomSource = cryptoRandom): string {
+  return PARCEL_PREFIX + randomCode(random);
+}
+
+export function isParcelCode(value: string): boolean {
+  return PARCEL_PATTERN.test(value);
+}
+
+export function normalizeParcelCode(input: string): string | null {
+  const compact = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const body = compact.startsWith("JX") ? compact.slice(2) : compact;
+  const code = PARCEL_PREFIX + body;
+  return isParcelCode(code) ? code : null;
+}
+
+/** What a payment can be for: a seat booking or a parcel. */
+export function isPaymentReference(value: string): boolean {
+  return isReferenceCode(value) || isParcelCode(value);
+}
+
+/** Four digits the receiver gives at the counter to collect a parcel. */
+export function generateCollectionCode(random: RandomSource = cryptoRandom): string {
+  const bytes = random(new Uint8Array(4));
+  return [...bytes].map((b) => String(b % 10)).join("");
+}

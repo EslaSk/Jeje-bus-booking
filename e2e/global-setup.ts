@@ -54,6 +54,10 @@ export default async function globalSetup() {
   const { error: threadError } = await admin.from("support_threads").delete().eq("passenger_id", user.id);
   if (threadError) throw threadError;
 
+  // Jeje Express allows 3 unpaid parcels per sender: start each run with none.
+  const { error: parcelError } = await admin.from("parcels").delete().eq("sender_id", user.id);
+  if (parcelError) throw parcelError;
+
   // A test promo code that never runs out.
   const { error: promoError } = await admin.from("promo_codes").upsert(
     E2E_PROMO.codes.map((code) => ({

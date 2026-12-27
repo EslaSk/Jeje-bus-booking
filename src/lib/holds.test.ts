@@ -71,3 +71,11 @@ describe("seatTakenMessage", () => {
     expect(seatTakenMessage([])).toBe("One of your seats was just taken.");
   });
 });
+
+describe("holdClock with a longer hold", () => {
+  it("counts down from the given maximum (parcels hold for 30 minutes)", () => {
+    const now = Date.parse("2026-12-27T10:00:00Z");
+    expect(holdClock(new Date(now + 30 * 60_000), now, 30 * 60_000).label).toBe("30:00");
+    expect(holdClock(new Date(now + 30 * 60_000), now).label).toBe("10:00");
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateBookingPrice, calculateTotal } from "./pricing";
+import { calculateBookingPrice, calculateParcelPrice, calculateTotal } from "./pricing";
 
 describe("calculateTotal", () => {
   it("multiplies seats by the trip's price per seat", () => {
@@ -63,5 +63,34 @@ describe("calculateBookingPrice", () => {
     expect(() => calculateBookingPrice({ seats: 1, pricePerSeatNgn: 5000, loyaltyPercent: 2.5 })).toThrow(RangeError);
     expect(() => calculateBookingPrice({ seats: 1, pricePerSeatNgn: 5000, promoPercent: -5 })).toThrow(RangeError);
     expect(() => calculateBookingPrice({ seats: 1, pricePerSeatNgn: 5000, upgradeSeatPriceNgn: 0 })).toThrow(RangeError);
+  });
+});
+
+describe("calculateParcelPrice", () => {
+  it("adds the band base and a charge per started 100 km", () => {
+    // Lagos to Ibadan, 130 km: 2 started hundreds
+    expect(calculateParcelPrice({ size: "small", weightKg: 3, distanceKm: 130 })).toEqual({
+      size: "small",
+      baseNgn: 2_000,
+      distanceNgn: 800,
+      fragileNgn: 0,
+      coverNgn: 0,
+      totalNgn: 2_800,
+    });
+    expect(calculateParcelPrice({ size: "large", weightKg: 30, distanceKm: 760 }).totalNgn).toBe(6_000 + 8 * 1_200);
+  });
+  it("adds fragile handling and cover on the declared value", () => {
+    const p = calculateParcelPrice({ size: "medium", weightKg: 10, distanceKm: 100, fragile: true, declaredValueNgn: 150_000 });
+    expect(p).toMatchObject({ distanceNgn: 700, fragileNgn: 1_500, coverNgn: 2_250, totalNgn: 3_500 + 700 + 1_500 + 2_250 });
+  });
+  it("charges at least ₦300 cover and rounds cover up", () => {
+    expect(calculateParcelPrice({ size: "small", weightKg: 1, distanceKm: 50, declaredValueNgn: 5_000 }).coverNgn).toBe(300);
+    expect(calculateParcelPrice({ size: "small", weightKg: 1, distanceKm: 50, declaredValueNgn: 20_001 }).coverNgn).toBe(301);
+  });
+  it("refuses weights over the band, odd distances, and values over the cap", () => {
+    expect(() => calculateParcelPrice({ size: "small", weightKg: 6, distanceKm: 100 })).toThrow(RangeError);
+    expect(() => calculateParcelPrice({ size: "small", weightKg: 2.5, distanceKm: 100 })).toThrow(RangeError);
+    expect(() => calculateParcelPrice({ size: "small", weightKg: 2, distanceKm: 0 })).toThrow(RangeError);
+    expect(() => calculateParcelPrice({ size: "small", weightKg: 2, distanceKm: 100, declaredValueNgn: 500_001 })).toThrow(RangeError);
   });
 });

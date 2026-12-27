@@ -18,10 +18,10 @@ const noClockOnServer = () => null;
  * re-renders from the server, which shows the expired state. The database
  * enforces expiry on its own; this is only the display.
  */
-export function HoldTimer({ expiresAt }: { expiresAt: string }) {
+export function HoldTimer({ expiresAt, label = "Seats held for you", placeholder = "10:00", maxMs }: { expiresAt: string; label?: string; placeholder?: string; maxMs?: number }) {
   const router = useRouter();
   const seconds = useSyncExternalStore(subscribe, nowInSeconds, noClockOnServer);
-  const clock = seconds === null ? null : holdClock(expiresAt, seconds * 1000);
+  const clock = seconds === null ? null : holdClock(expiresAt, seconds * 1000, maxMs);
   const expired = clock?.expired ?? false;
   const minute = clock ? Math.ceil(clock.msLeft / 60_000) : null;
 
@@ -38,9 +38,9 @@ export function HoldTimer({ expiresAt }: { expiresAt: string }) {
     >
       <ClockIcon className={`size-5 shrink-0 ${clock?.warning ? "text-held" : "text-accent"}`} />
       <div className="min-w-0">
-        <p className="text-xs text-mist-400">Seats held for you</p>
+        <p className="text-xs text-mist-400">{label}</p>
         <p className="font-display text-2xl leading-tight font-semibold tabular-nums" aria-hidden="true">
-          {clock ? clock.label : "10:00"}
+          {clock ? clock.label : placeholder}
         </p>
         {/* Screen readers hear the time once a minute, not every second */}
         <p className="sr-only" aria-live="polite" aria-atomic="true">

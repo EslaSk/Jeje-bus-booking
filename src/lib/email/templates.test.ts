@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "../bookings";
-import { confirmationEmail, reminderEmail, reminderWindow, supportReplyEmail, tripUpdateEmail, waitlistEmail } from "./templates";
+import { confirmationEmail, parcelArrivedEmail, parcelConfirmationEmail, reminderEmail, reminderWindow, supportReplyEmail, tripUpdateEmail, waitlistEmail } from "./templates";
 
 const booking = {
   bookingId: "b1",
@@ -110,5 +110,31 @@ describe("waitlistEmail", () => {
     const e = waitlistEmail({ fullName: "Wale Ade", tripId: "t1", origin: "Lagos", destination: "Ibadan", departureAt: "2026-12-30T06:30:00.000Z", seats: 2, seatsLeft: 3 }, "https://jeje.test");
     expect(e.text).toContain("Hi Wale, 3 seats are now free");
     expect(e.text).toContain("https://jeje.test/trips/t1");
+  });
+});
+
+describe("parcel emails", () => {
+  const p = {
+    code: "JX-4KQ9TX",
+    senderName: "Sade Ade",
+    receiverName: "Bayo Ade",
+    contents: "Two pairs of shoes",
+    collectionCode: "4821",
+    origin: "Lagos",
+    originTerminal: "Jibowu",
+    destination: "Ibadan",
+    destinationTerminal: "Iwo Road",
+    departureAt: "2026-12-30T06:00:00.000Z",
+    priceNgn: 2_800,
+  };
+  it("gives the drop-off deadline and the collection code", () => {
+    const e = parcelConfirmationEmail(p, "https://jeje.test");
+    expect(e.subject).toBe("Parcel booked: Lagos to Ibadan (JX-4KQ9TX)");
+    expect(e.text).toContain("by 05:00"); // 2 hours before 07:00 Lagos
+    expect(e.text).toContain("Collection code: 4821");
+    expect(e.text).toContain("https://jeje.test/express/parcels/JX-4KQ9TX");
+  });
+  it("says where to collect on arrival", () => {
+    expect(parcelArrivedEmail(p, "https://jeje.test").text).toContain("JX-4KQ9TX is at Iwo Road");
   });
 });

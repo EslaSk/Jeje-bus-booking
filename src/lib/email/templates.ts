@@ -158,3 +158,52 @@ export function waitlistEmail(m: WaitlistEmailInput, siteUrl: string): RenderedE
     text: textBody(title, intro, [], [], cta, footer),
   };
 }
+
+export type ParcelEmailInput = {
+  code: string;
+  senderName: string;
+  receiverName: string;
+  contents: string;
+  collectionCode: string;
+  origin: string;
+  originTerminal: string;
+  destination: string;
+  destinationTerminal: string;
+  departureAt: string;
+  priceNgn: number;
+};
+
+/** Jeje Express: booked and paid. Carries the collection code the sender passes to the receiver. */
+export function parcelConfirmationEmail(p: ParcelEmailInput, siteUrl: string): RenderedEmail {
+  const dropBy = new Date(Date.parse(p.departureAt) - 2 * 3_600_000).toISOString();
+  const title = "Your parcel is booked";
+  const intro = `Hi ${p.senderName.split(" ")[0]}, bring your parcel to ${p.originTerminal} by ${formatTime(dropBy)} on ${formatLongDate(dropBy)} (2 hours before the bus leaves). Write ${p.code} on it. Send ${p.receiverName} the collection code below: they need it, and their ID, to collect.`;
+  const rows: [string, string][] = [
+    ["Parcel", p.code],
+    ["Collection code", p.collectionCode],
+    ["Contents", p.contents],
+    ["Route", `${p.origin} to ${p.destination}`],
+    ["Bus leaves", `${formatTime(p.departureAt)}, ${formatLongDate(p.departureAt)}`],
+    ["Collect at", p.destinationTerminal],
+    ["Paid", `${formatNaira(p.priceNgn)} (demo)`],
+  ];
+  const cta = { href: `${siteUrl}/express/parcels/${p.code}`, label: "Track your parcel" };
+  const footer = `Anyone with the parcel code can see its progress at ${siteUrl}/express/track, but only the collection code releases it. ${DEMO_NOTE}`;
+  return {
+    subject: `Parcel booked: ${p.origin} to ${p.destination} (${p.code})`,
+    html: layout(title, intro, rows, [], cta, footer),
+    text: textBody(title, intro, rows, [], cta, footer),
+  };
+}
+
+/** Jeje Express: arrived at the destination terminal. */
+export function parcelArrivedEmail(p: ParcelEmailInput, siteUrl: string): RenderedEmail {
+  const title = "Your parcel has arrived";
+  const intro = `Hi ${p.senderName.split(" ")[0]}, ${p.code} is at ${p.destinationTerminal}. ${p.receiverName} can collect it with the collection code ${p.collectionCode} and a photo ID. We keep parcels for 7 days.`;
+  const cta = { href: `${siteUrl}/express/parcels/${p.code}`, label: "See parcel details" };
+  return {
+    subject: `Arrived: your parcel ${p.code} is ready to collect in ${p.destination}`,
+    html: layout(title, intro, [], [], cta, DEMO_NOTE),
+    text: textBody(title, intro, [], [], cta, DEMO_NOTE),
+  };
+}

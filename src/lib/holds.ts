@@ -16,12 +16,12 @@ export type HoldClock = {
   warning: boolean;
 };
 
-export function holdClock(expiresAt: string | Date, now: number | Date = Date.now()): HoldClock {
+export function holdClock(expiresAt: string | Date, now: number | Date = Date.now(), maxMs: number = HOLD_MS): HoldClock {
   const end = typeof expiresAt === "string" ? Date.parse(expiresAt) : expiresAt.getTime();
   if (Number.isNaN(end)) throw new RangeError("expiresAt is not a valid time");
   const current = typeof now === "number" ? now : now.getTime();
   // Capped at the hold length: a device clock running slightly behind the database must not show 10:01.
-  const msLeft = Math.min(HOLD_MS, Math.max(0, end - current));
+  const msLeft = Math.min(maxMs, Math.max(0, end - current));
   const totalSeconds = Math.ceil(msLeft / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;

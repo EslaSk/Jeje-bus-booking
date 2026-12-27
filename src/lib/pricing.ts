@@ -95,3 +95,64 @@ export function calculateBookingPrice({
     totalNgn: afterUpgrade - discountNgn,
   };
 }
+
+// --- Jeje Express parcels ----------------------------------------------------------
+
+export const PARCEL_SIZES = ["small", "medium", "large"] as const;
+export type ParcelSize = (typeof PARCEL_SIZES)[number];
+
+/**
+ * Size bands. `units` is how much hold space a parcel takes; each vehicle type
+ * has a parcel capacity in the same units (database: vehicle_types.parcel_capacity).
+ */
+export const PARCEL_BANDS: Record<ParcelSize, { label: string; maxKg: number; dimensions: string; baseNgn: number; per100KmNgn: number; units: number }> = {
+  small: { label: "Small", maxKg: 5, dimensions: "up to 30 × 30 × 30 cm", baseNgn: 2_000, per100KmNgn: 400, units: 1 },
+  medium: { label: "Medium", maxKg: 15, dimensions: "up to 50 × 40 × 40 cm", baseNgn: 3_500, per100KmNgn: 700, units: 2 },
+  large: { label: "Large", maxKg: 30, dimensions: "up to 80 × 60 × 50 cm", baseNgn: 6_000, per100KmNgn: 1_200, units: 4 },
+};
+
+export const PARCEL_FRAGILE_NGN = 1_500;
+/** Optional cover: 1.5% of the declared value, at least ₦300. */
+export const PARCEL_COVER_PERCENT_TENTHS = 15;
+export const PARCEL_COVER_MIN_NGN = 300;
+export const PARCEL_MAX_DECLARED_NGN = 500_000;
+
+export type ParcelPrice = {
+  size: ParcelSize;
+  baseNgn: number;
+  /** Per started 100 km of the route. */
+  distanceNgn: number;
+  fragileNgn: number;
+  coverNgn: number;
+  totalNgn: number;
+};
+
+/** The one place parcel prices are calculated. Whole naira only. */
+export function calculateParcelPrice({
+  size,
+  weightKg,
+  distanceKm,
+  fragile = false,
+  declaredValueNgn = 0,
+}: {
+  size: ParcelSize;
+  weightKg: number;
+  distanceKm: number;
+  fragile?: boolean;
+  declaredValueNgn?: number;
+}): ParcelPrice {
+  const band = PARCEL_BANDS[size];
+  if (!band) throw new RangeError(`Unknown parcel size: ${size}`);
+  if (!Number.isSafeInteger(weightKg) || weightKg < 1 || weightKg > band.maxKg) {
+    throw new RangeError(`A ${size} parcel weighs 1 to ${band.maxKg} kg, got ${weightKg}`);
+  }
+  if (!Number.isSafeInteger(distanceKm) || distanceKm < 1) throw new RangeError(`Distance must be a positive whole number of km, got ${distanceKm}`);
+  if (!Number.isSafeInteger(declaredValueNgn) || declaredValueNgn < 0 || declaredValueNgn > PARCEL_MAX_DECLARED_NGN) {
+    throw new RangeError(`Declared value must be ₦0 to ₦${PARCEL_MAX_DECLARED_NGN}, got ${declaredValueNgn}`);
+  }
+  const distanceNgn = Math.ceil(distanceKm / 100) * band.per100KmNgn;
+  const fragileNgn = fragile ? PARCEL_FRAGILE_NGN : 0;
+  // Integer maths: tenths of a percent, rounded up to the next naira.
+  const coverNgn = declaredValueNgn > 0 ? Math.max(PARCEL_COVER_MIN_NGN, Math.ceil((declaredValueNgn * PARCEL_COVER_PERCENT_TENTHS) / 1000)) : 0;
+  return { size, baseNgn: band.baseNgn, distanceNgn, fragileNgn, coverNgn, totalNgn: band.baseNgn + distanceNgn + fragileNgn + coverNgn };
+}
