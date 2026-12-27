@@ -14,7 +14,7 @@ test("a passenger compares vehicles, hires a minibus for a return trip, and pays
   await main.getByLabel("From", { exact: true }).selectOption("Lagos");
   await main.getByLabel("To", { exact: true }).selectOption("Ibadan");
   await main.getByLabel("Pickup date").fill(lagosDate(day));
-  await main.getByLabel("Pickup time").fill("08:00");
+  await main.getByLabel("Pickup time", { exact: true }).fill("08:00");
   await main.getByLabel("People").fill("12");
   await main.getByTestId("charter-quote-form").getByText("Return", { exact: true }).click();
   await main.getByLabel("Return date (return trips)").fill(lagosDate(day + 2));
