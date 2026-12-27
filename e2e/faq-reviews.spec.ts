@@ -50,3 +50,15 @@ test("the reviews page shows the score and filters by route and vehicle", async 
   await page.goto("/reviews?route=Mars%7CVenus&type=rocket&page=999");
   await expect(main.getByTestId("review-summary")).toContainText("All Jeje trips");
 });
+
+test("the About page tells the Jeje story with every service and real figures", async ({ page }) => {
+  await page.goto("/about");
+  const main = page.locator("main:visible");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Travel between cities");
+  await expect(main.getByTestId("about-services").getByRole("listitem")).toHaveCount(6);
+  await expect(main.getByRole("img", { name: /Toyota HiAce minibus/ })).toBeVisible();
+  await expect(main.getByTestId("about-numbers")).toContainText("cities connected");
+  await expect(main.getByLabel("Seating plan: 9 seats")).toBeVisible();
+  await main.getByRole("link", { name: "See Prestige" }).click();
+  await page.waitForURL(/\/prestige$/);
+});
