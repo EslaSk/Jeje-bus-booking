@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { savePromo } from "@/app/operator/actions";
 import { PromoForm } from "@/components/operator/promo-form";
 import { PageHeader } from "@/components/operator/ui";
-import { requireOperator } from "@/lib/operator/auth";
+import { requireOwner } from "@/lib/operator/auth";
 import { addDays, lagosDateString } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Add promo code" };
@@ -22,7 +22,7 @@ export default function NewPromoPage() {
 }
 
 async function NewPromo() {
-  await requireOperator("/operator/promos/new");
+  await requireOwner("/operator/promos/new");
   const today = lagosDateString();
   return <PromoForm action={savePromo.bind(null, null)} dates={{ start: today, end: addDays(today, 14) }} />;
 }

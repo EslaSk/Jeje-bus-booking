@@ -4,7 +4,7 @@
  * by the caller), never raw SQL.
  */
 export type DbError = { code?: string; message?: string; details?: string | null };
-export type Entity = "route" | "vehicle" | "trip" | "promo code";
+export type Entity = "route" | "vehicle" | "trip" | "promo code" | "driver" | "settings";
 
 export function friendlyDbError(entity: Entity, error: DbError, action: "save" | "delete" = "save"): string {
   const text = `${error.message ?? ""} ${error.details ?? ""}`;
@@ -15,6 +15,7 @@ export function friendlyDbError(entity: Entity, error: DbError, action: "save" |
       if (text.includes("plate_number")) return "Another vehicle already has this plate number.";
       if (text.includes("trips_vehicle_departure_unique")) return "This vehicle already has a trip at that exact time.";
       if (text.includes("promo_codes_code_key")) return "Another promo code already uses this code.";
+      if (text.includes("licence_number")) return "Another driver already has this licence number.";
       return `This ${entity} already exists.`;
     case "23503": // foreign_key_violation
     case "23001": // restrict_violation (ON DELETE RESTRICT)

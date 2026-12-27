@@ -57,6 +57,16 @@ export function RouteForm({ action, route }: Props) {
           hint="Road distance, whole kilometres."
           autoComplete="off"
         />
+        <TextField
+          formId={formId}
+          name="durationMinutes"
+          label="Driving time (minutes)"
+          inputMode="numeric"
+          defaultValue={v?.durationMinutes ?? route?.durationMinutes}
+          error={e.durationMinutes}
+          hint="Without breaks. Leave blank to estimate at 70 km/h. Driver rest rules use this."
+          autoComplete="off"
+        />
       </div>
       <div className="flex flex-wrap gap-3 pt-1">
         <SubmitButton pendingText="Saving…">{route ? "Save changes" : "Add route"}</SubmitButton>

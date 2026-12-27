@@ -76,11 +76,14 @@ export function SelectField({
   defaultValue,
   options,
   placeholder,
+  allowEmpty = false,
   className = "",
 }: Base & {
   defaultValue?: string;
   options: { value: string; label: string }[];
   placeholder: string;
+  /** The placeholder can be chosen, for optional fields. */
+  allowEmpty?: boolean;
   className?: string;
 }) {
   const id = `${formId}-${name}`;
@@ -98,7 +101,7 @@ export function SelectField({
           aria-describedby={describedBy(id, error, hint)}
           className={`field pr-9 ${error ? "border-danger/60" : ""}`}
         >
-          <option value="" disabled>
+          <option value="" disabled={!allowEmpty}>
             {placeholder}
           </option>
           {options.map((o) => (

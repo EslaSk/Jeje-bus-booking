@@ -8,19 +8,26 @@ const LINKS = [
   { href: "/operator/trips", label: "Trips" },
   { href: "/operator/routes", label: "Routes" },
   { href: "/operator/vehicles", label: "Vehicles" },
+  { href: "/operator/drivers", label: "Drivers" },
+];
+
+/** Money and settings: owners only (the database enforces it too). */
+const OWNER_LINKS = [
   { href: "/operator/promos", label: "Promo codes" },
+  { href: "/operator/team", label: "Team" },
+  { href: "/operator/settings", label: "Settings" },
 ];
 
 /** Highlights the current section. usePathname is runtime data, so wrap this in Suspense. */
-export function OperatorNav() {
-  return <OperatorNavLinks pathname={usePathname()} />;
+export function OperatorNav({ owner }: { owner: boolean }) {
+  return <OperatorNavLinks pathname={usePathname()} owner={owner} />;
 }
 
 /** The same links with nothing highlighted: the Suspense fallback. */
-export function OperatorNavLinks({ pathname }: { pathname: string | null }) {
+export function OperatorNavLinks({ pathname, owner = false }: { pathname: string | null; owner?: boolean }) {
   return (
     <nav aria-label="Operator console" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-      {LINKS.map((link) => {
+      {[...LINKS, ...(owner ? OWNER_LINKS : [])].map((link) => {
         const active = pathname !== null && (link.href === "/operator" ? pathname === link.href : pathname.startsWith(link.href));
         return (
           <Link

@@ -38,7 +38,7 @@ export function TripRows({ trips, highlight, showDate }: { trips: OperatorTrip[]
               <span className="block text-xs text-mist-500">per seat</span>
             </p>
             <p className="text-right text-sm font-medium tabular-nums">
-              {formatNaira(trip.revenueNgn)}
+              {trip.revenueNgn !== null ? formatNaira(trip.revenueNgn) : `${trip.seatsSold} sold`}
               <span className="block text-xs font-normal text-mist-500">
                 {trip.paidBookings} booking{trip.paidBookings === 1 ? "" : "s"}
               </span>

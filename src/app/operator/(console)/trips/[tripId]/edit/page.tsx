@@ -5,7 +5,7 @@ import { saveTrip } from "@/app/operator/actions";
 import { TripForm } from "@/components/operator/trip-form";
 import { PageHeader } from "@/components/operator/ui";
 import { requireOperator } from "@/lib/operator/auth";
-import { getOperatorTrip, listRoutes, listVehicles } from "@/lib/operator/data";
+import { getOperatorTrip, getTripDriver, listDrivers, listRoutes, listVehicles } from "@/lib/operator/data";
 import { utcToLagosInputs } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Edit trip" };
@@ -23,7 +23,13 @@ export default function EditTripPage(props: PageProps<"/operator/trips/[tripId]/
 async function EditTrip({ params }: { params: Promise<{ tripId: string }> }) {
   const { tripId } = await params;
   await requireOperator(`/operator/trips/${tripId}/edit`);
-  const [trip, routes, vehicles] = await Promise.all([getOperatorTrip(tripId), listRoutes(), listVehicles()]);
+  const [trip, routes, vehicles, drivers, driver] = await Promise.all([
+    getOperatorTrip(tripId),
+    listRoutes(),
+    listVehicles(),
+    listDrivers(),
+    getTripDriver(tripId),
+  ]);
   if (!trip) notFound();
   const { date, time } = utcToLagosInputs(trip.departureAt);
   const back = `/operator/trips/${trip.tripId}`;
@@ -36,7 +42,8 @@ async function EditTrip({ params }: { params: Promise<{ tripId: string }> }) {
           action={saveTrip.bind(null, trip.tripId)}
           routes={routes}
           vehicles={vehicles}
-          initial={{ routeId: trip.routeId, vehicleId: trip.vehicleId, date, time, pricePerSeatNgn: trip.pricePerSeatNgn }}
+          drivers={drivers.filter((d) => d.active || d.id === driver?.id)}
+          initial={{ routeId: trip.routeId, vehicleId: trip.vehicleId, driverId: driver?.id, date, time, pricePerSeatNgn: trip.pricePerSeatNgn }}
           editing
           backHref={back}
           bookedSeats={trip.seatsSold + trip.seatsHeld}

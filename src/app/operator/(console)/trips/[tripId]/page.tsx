@@ -9,7 +9,7 @@ import { TripSeatPanel } from "@/components/operator/trip-seat-panel";
 import { EmptyState, ListSkeleton, Notice, OccupancyBar, PageHeader } from "@/components/operator/ui";
 import { formatNaira } from "@/lib/money";
 import { requireOperator } from "@/lib/operator/auth";
-import { getOperatorSeatMap, getOperatorTrip, getTripBookings, type TripBooking } from "@/lib/operator/data";
+import { getOperatorSeatMap, getOperatorTrip, getTripBookings, getTripDriver, type TripBooking } from "@/lib/operator/data";
 import { formatNigerianPhone } from "@/lib/passenger";
 import { formatLongDate, formatShortDate, formatTime, isPast, lagosDateString } from "@/lib/time";
 
@@ -36,10 +36,11 @@ async function TripDetail({
 }) {
   const { tripId } = await params;
   await requireOperator(`/operator/trips/${tripId}`);
-  const [trip, seatMap, bookings, query] = await Promise.all([
+  const [trip, seatMap, bookings, driver, query] = await Promise.all([
     getOperatorTrip(tripId),
     getOperatorSeatMap(tripId),
     getTripBookings(tripId),
+    getTripDriver(tripId),
     searchParams,
   ]);
   if (!trip || !seatMap) notFound();
@@ -63,7 +64,7 @@ async function TripDetail({
       />
       {query.saved === "1" && <Notice>Trip saved.</Notice>}
 
-      <section className="card grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4" aria-label="Trip summary">
+      <section className="card grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-3 lg:grid-cols-5" aria-label="Trip summary">
         <div>
           <p className="text-mist-500">Vehicle</p>
           <p className="font-medium">{trip.vehicleName}</p>
@@ -72,12 +73,19 @@ async function TripDetail({
           </p>
         </div>
         <div>
+          <p className="text-mist-500">Driver</p>
+          <p className="font-medium" data-testid="trip-driver">{driver ? driver.fullName : "Not assigned"}</p>
+          {driver && <p className="text-xs text-mist-400">{driver.yearsDriving} years driving</p>}
+        </div>
+        <div>
           <p className="text-mist-500">Price per seat</p>
           <p className="font-display text-xl font-semibold tabular-nums">{formatNaira(trip.pricePerSeatNgn)}</p>
         </div>
         <div>
-          <p className="text-mist-500">Revenue</p>
-          <p className="font-display text-xl font-semibold tabular-nums">{formatNaira(trip.revenueNgn)}</p>
+          <p className="text-mist-500">{trip.revenueNgn !== null ? "Revenue" : "Bookings"}</p>
+          <p className="font-display text-xl font-semibold tabular-nums">
+            {trip.revenueNgn !== null ? formatNaira(trip.revenueNgn) : trip.paidBookings}
+          </p>
           <p className="text-xs text-mist-400">
             {trip.paidBookings} paid booking{trip.paidBookings === 1 ? "" : "s"}
           </p>

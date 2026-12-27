@@ -3,6 +3,7 @@
  * rules (and more); these give clear messages before a round trip.
  */
 import { MAX_COMBINED_DISCOUNT_PERCENT } from "../pricing";
+import { normalizeNigerianPhone } from "../passenger";
 import { normalizePromoCode } from "../promo";
 import { addDays, isDateString, lagosLocalToUtc } from "../time";
 
@@ -28,13 +29,15 @@ export function formToObject(formData: FormData): Input {
 
 // --- Routes --------------------------------------------------------------------
 
-export type RouteField = "origin" | "originTerminal" | "destination" | "destinationTerminal" | "distanceKm";
+export type RouteField = "origin" | "originTerminal" | "destination" | "destinationTerminal" | "distanceKm" | "durationMinutes";
 export type RouteInput = {
   origin: string;
   originTerminal: string;
   destination: string;
   destinationTerminal: string;
   distanceKm: number;
+  /** Driving time without breaks; null lets the database estimate it at 70 km/h. */
+  durationMinutes: number | null;
 };
 
 export function parseRouteForm(input: Input): Parsed<RouteInput, RouteField> {
@@ -44,6 +47,8 @@ export function parseRouteForm(input: Input): Parsed<RouteInput, RouteField> {
   const destination = text(input, "destination");
   const destinationTerminal = text(input, "destinationTerminal");
   const distance = parseWholeNumber(text(input, "distanceKm"));
+  const durationRaw = text(input, "durationMinutes");
+  const duration = durationRaw === "" ? null : parseWholeNumber(durationRaw);
 
   if (origin.length < 2 || origin.length > 60) errors.origin = "Enter the departure city.";
   if (originTerminal.length < 2 || originTerminal.length > 80) errors.originTerminal = "Enter the departure terminal.";
@@ -51,9 +56,12 @@ export function parseRouteForm(input: Input): Parsed<RouteInput, RouteField> {
   else if (destination.toLowerCase() === origin.toLowerCase()) errors.destination = "Destination must be a different city.";
   if (destinationTerminal.length < 2 || destinationTerminal.length > 80) errors.destinationTerminal = "Enter the arrival terminal.";
   if (distance === null || distance < 1 || distance > 3000) errors.distanceKm = "Distance must be a whole number of km, 1 to 3,000.";
+  if (durationRaw !== "" && (duration === null || duration < 10 || duration > 1440)) {
+    errors.durationMinutes = "Driving time must be whole minutes, 10 to 1,440, or left blank.";
+  }
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { origin, originTerminal, destination, destinationTerminal, distanceKm: distance! } };
+  return { ok: true, value: { origin, originTerminal, destination, destinationTerminal, distanceKm: distance!, durationMinutes: duration } };
 }
 
 // --- Vehicles ------------------------------------------------------------------
@@ -90,8 +98,8 @@ export function parseVehicleForm(input: Input, toiletTypeIds: readonly string[])
 
 // --- Trips ---------------------------------------------------------------------
 
-export type TripField = "routeId" | "vehicleId" | "date" | "time" | "pricePerSeatNgn";
-export type TripInput = { routeId: string; vehicleId: string; departureAt: string; pricePerSeatNgn: number };
+export type TripField = "routeId" | "vehicleId" | "driverId" | "date" | "time" | "pricePerSeatNgn";
+export type TripInput = { routeId: string; vehicleId: string; driverId: string | null; departureAt: string; pricePerSeatNgn: number };
 
 export const MAX_PRICE_NGN = 10_000_000;
 
@@ -106,6 +114,7 @@ export function parseTripForm(
   const errors: FieldErrors<TripField> = {};
   const routeId = text(input, "routeId");
   const vehicleId = text(input, "vehicleId");
+  const driverId = text(input, "driverId");
   const date = text(input, "date");
   const time = text(input, "time");
   const price = parseWholeNumber(text(input, "pricePerSeatNgn"));
@@ -113,6 +122,7 @@ export function parseTripForm(
 
   if (!UUID.test(routeId)) errors.routeId = "Choose a route.";
   if (!UUID.test(vehicleId)) errors.vehicleId = "Choose a vehicle.";
+  if (driverId !== "" && !UUID.test(driverId)) errors.driverId = "Choose a driver from the list.";
   if (!departureAt) {
     if (!lagosLocalToUtc(date, "12:00")) errors.date = "Enter the departure date.";
     else errors.time = "Enter the departure time as HH:MM.";
@@ -124,7 +134,7 @@ export function parseTripForm(
   }
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { routeId, vehicleId, departureAt: departureAt!, pricePerSeatNgn: price! } };
+  return { ok: true, value: { routeId, vehicleId, driverId: driverId || null, departureAt: departureAt!, pricePerSeatNgn: price! } };
 }
 
 // --- Promo codes -----------------------------------------------------------------
@@ -179,4 +189,61 @@ export function parsePromoForm(input: Input): Parsed<PromoInput, PromoField> {
       active: input.active === "on",
     },
   };
+}
+
+// --- Schedule settings ---------------------------------------------------------------
+
+export type SettingsField =
+  | "maxContinuousDrivingMinutes"
+  | "breakEveryMinutes"
+  | "breakMinutes"
+  | "minRestMinutes"
+  | "maxDailyDrivingMinutes"
+  | "vehicleTurnaroundMinutes";
+
+const SETTING_RANGES: Record<SettingsField, [number, number, string]> = {
+  maxContinuousDrivingMinutes: [60, 600, "Longest continuous drive"],
+  breakEveryMinutes: [30, 600, "Break every"],
+  breakMinutes: [5, 120, "Break length"],
+  minRestMinutes: [240, 960, "Rest in any 24 hours"],
+  maxDailyDrivingMinutes: [120, 960, "Driving in any 24 hours"],
+  vehicleTurnaroundMinutes: [0, 600, "Vehicle turnaround"],
+};
+
+/** Minutes, within the same ranges the database allows. */
+export function parseSettingsForm(input: Input): Parsed<Record<SettingsField, number>, SettingsField> {
+  const errors: FieldErrors<SettingsField> = {};
+  const value = {} as Record<SettingsField, number>;
+  for (const [field, [min, max, label]] of Object.entries(SETTING_RANGES) as [SettingsField, [number, number, string]][]) {
+    const n = parseWholeNumber(text(input, field));
+    if (n === null || n < min || n > max) errors[field] = `${label}: a whole number of minutes from ${min} to ${max}.`;
+    else value[field] = n;
+  }
+  if (!errors.breakEveryMinutes && !errors.maxContinuousDrivingMinutes && value.breakEveryMinutes > value.maxContinuousDrivingMinutes) {
+    errors.breakEveryMinutes = "Breaks must come before the continuous-driving limit is reached.";
+  }
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value };
+}
+
+// --- Drivers -------------------------------------------------------------------
+
+export type DriverField = "fullName" | "phone" | "licenceNumber" | "yearsDriving";
+export type DriverInput = { fullName: string; phone: string; licenceNumber: string; yearsDriving: number; active: boolean };
+
+export function parseDriverForm(input: Input): Parsed<DriverInput, DriverField> {
+  const errors: FieldErrors<DriverField> = {};
+  const fullName = text(input, "fullName").replace(/\s+/g, " ");
+  const phone = normalizeNigerianPhone(text(input, "phone"));
+  const licenceNumber = text(input, "licenceNumber").toUpperCase().replace(/\s+/g, "");
+  const years = parseWholeNumber(text(input, "yearsDriving"));
+  const active = input.active === "on" || input.active === "true";
+
+  if (fullName.length < 2 || fullName.length > 120) errors.fullName = "Enter the driver's full name.";
+  if (!phone) errors.phone = "Enter a Nigerian mobile number, for example 0803 123 4567.";
+  if (!/^[A-Z0-9-]{6,20}$/.test(licenceNumber)) errors.licenceNumber = "Licence number must be 6 to 20 letters, digits, or hyphens.";
+  if (years === null || years > 60) errors.yearsDriving = "Years driving must be a whole number, 0 to 60.";
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, value: { fullName, phone: phone!, licenceNumber, yearsDriving: years!, active } };
 }

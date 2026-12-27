@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, ListSkeleton, Notice, PageHeader } from "@/components/operator/ui";
-import { requireOperator } from "@/lib/operator/auth";
+import { requireOwner } from "@/lib/operator/auth";
 import { listPromos } from "@/lib/operator/data";
 import { promoStatus, type PromoStatus } from "@/lib/promo";
 import { formatShortDate } from "@/lib/time";
@@ -34,7 +34,7 @@ export default function PromosPage(props: PageProps<"/operator/promos">) {
 }
 
 async function Promos({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireOperator("/operator/promos");
+  await requireOwner("/operator/promos");
   const [promos, params] = await Promise.all([listPromos(), searchParams]);
   await io();
   const now = new Date();

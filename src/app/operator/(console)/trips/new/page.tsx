@@ -4,7 +4,7 @@ import { saveTrip } from "@/app/operator/actions";
 import { TripForm } from "@/components/operator/trip-form";
 import { EmptyState, PageHeader } from "@/components/operator/ui";
 import { requireOperator } from "@/lib/operator/auth";
-import { listRoutes, listVehicles } from "@/lib/operator/data";
+import { listDrivers, listRoutes, listVehicles } from "@/lib/operator/data";
 import { isDateString } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Add trip" };
@@ -25,7 +25,7 @@ export default function NewTripPage(props: PageProps<"/operator/trips/new">) {
 async function NewTrip({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireOperator("/operator/trips/new");
   const params = await searchParams;
-  const [routes, vehicles] = await Promise.all([listRoutes(), listVehicles()]);
+  const [routes, vehicles, drivers] = await Promise.all([listRoutes(), listVehicles(), listDrivers()]);
   if (!routes.length || !vehicles.length) {
     return <EmptyState title="Add a route and a vehicle first">A trip needs both.</EmptyState>;
   }
@@ -33,5 +33,5 @@ async function NewTrip({ searchParams }: { searchParams: Promise<Record<string, 
   const routeId = typeof params.route === "string" ? params.route : undefined;
   const backHref = date ? `/operator/trips?date=${date}` : "/operator/trips";
 
-  return <TripForm action={saveTrip.bind(null, null)} routes={routes} vehicles={vehicles} initial={{ date, routeId }} backHref={backHref} />;
+  return <TripForm action={saveTrip.bind(null, null)} routes={routes} vehicles={vehicles} drivers={drivers.filter((d) => d.active)} initial={{ date, routeId }} backHref={backHref} />;
 }

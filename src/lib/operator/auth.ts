@@ -3,7 +3,8 @@ import { cache } from "react";
 import { createClient } from "../supabase/server";
 import { loginHref } from "./paths";
 
-export type Operator = { userId: string; email: string; fullName: string };
+export type OperatorRole = "owner" | "staff";
+export type Operator = { userId: string; email: string; fullName: string; role: OperatorRole };
 
 type Session =
   | { status: "signed-out" }
@@ -22,10 +23,13 @@ export const getOperatorSession = cache(async (): Promise<Session> => {
   if (!user) return { status: "signed-out" };
 
   // RLS lets a user read only their own operator row.
-  const { data, error } = await supabase.from("operators").select("full_name").eq("user_id", user.id).maybeSingle();
+  const { data, error } = await supabase.from("operators").select("full_name, role").eq("user_id", user.id).maybeSingle();
   if (error) throw new Error(`Could not check operator access: ${error.message}`);
   if (!data) return { status: "not-operator", email: user.email ?? "" };
-  return { status: "operator", operator: { userId: user.id, email: user.email ?? "", fullName: data.full_name } };
+  return {
+    status: "operator",
+    operator: { userId: user.id, email: user.email ?? "", fullName: data.full_name, role: data.role === "owner" ? "owner" : "staff" },
+  };
 });
 
 /**
@@ -37,4 +41,14 @@ export async function requireOperator(next?: string): Promise<Operator> {
   if (session.status === "signed-out") redirect(loginHref(next));
   if (session.status === "not-operator") redirect(loginHref(undefined, "not-operator"));
   return session.operator;
+}
+
+/**
+ * Owner-only pages and actions (money, promo codes, settings, team). The
+ * database enforces the same rule; this sends staff back with a clear note.
+ */
+export async function requireOwner(next?: string): Promise<Operator> {
+  const operator = await requireOperator(next);
+  if (operator.role !== "owner") redirect("/operator?notice=owner-only");
+  return operator;
 }

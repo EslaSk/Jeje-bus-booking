@@ -36,8 +36,10 @@ test("the console is locked until an operator signs in", async ({ page }) => {
 });
 
 test("an operator schedules a trip, passengers can find it, and the operator deletes it", async ({ page }) => {
-  // A random slot a week or two out, so reruns never collide with an earlier run.
-  const date = lagosDate(7 + Math.floor(Math.random() * 7));
+  // A random late slot in a week of its own per project: the vehicle needs an
+  // hour's turnaround between trips, so parallel projects must not share a night.
+  const week = test.info().project.name.includes("phone") ? 14 : 7;
+  const date = lagosDate(week + Math.floor(Math.random() * 7));
   const time = `23:${String(10 + Math.floor(Math.random() * 50)).padStart(2, "0")}`;
 
   await page.goto("/operator/login");
@@ -71,4 +73,31 @@ test("an operator schedules a trip, passengers can find it, and the operator del
   await main.getByRole("button", { name: "Yes, delete trip" }).click();
   await expect(page).toHaveURL(new RegExp(`/operator/trips\\?deleted=1&date=${date}$`));
   await expect(main.getByText("Trip deleted.")).toBeVisible();
+});
+
+test("the owner sees the schedule rules and manages drivers", async ({ page }) => {
+  await page.goto("/operator/login");
+  await signIn(page);
+  await expect(page.getByTestId("operator-role")).toHaveText("Owner");
+
+  await page.goto("/operator/settings");
+  const main = page.locator("main:visible");
+  await expect(main.getByRole("heading", { name: "Schedule rules", level: 1 })).toBeVisible();
+  await expect(main.getByLabel("Rest in any 24 hours (minutes)")).toHaveValue(/^\d+$/);
+
+  const licence = `E2E${Date.now().toString(36).toUpperCase()}`;
+  await page.goto("/operator/drivers/new");
+  await main.getByLabel("Full name").fill(`Tunde ${licence}`);
+  await main.getByLabel("Phone").fill("0803 123 4567");
+  await main.getByLabel("Driver's licence number").fill(licence);
+  await main.getByLabel("Years driving").fill("9");
+  await main.getByRole("button", { name: "Add driver" }).click();
+  await expect(page).toHaveURL(/\/operator\/drivers\?saved=/);
+  const card = main.getByTestId("driver-list").getByRole("link", { name: new RegExp(`Tunde ${licence}`) });
+  await expect(card).toBeVisible();
+
+  await card.click();
+  await main.getByRole("button", { name: "Delete driver" }).click();
+  await main.getByRole("button", { name: "Yes, delete driver" }).click();
+  await expect(page).toHaveURL(/\/operator\/drivers\?deleted=1$/);
 });

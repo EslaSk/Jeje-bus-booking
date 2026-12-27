@@ -5,7 +5,7 @@ import { deletePromo, savePromo } from "@/app/operator/actions";
 import { DeleteButton } from "@/components/operator/delete-button";
 import { PromoForm } from "@/components/operator/promo-form";
 import { PageHeader } from "@/components/operator/ui";
-import { requireOperator } from "@/lib/operator/auth";
+import { requireOwner } from "@/lib/operator/auth";
 import { getPromo } from "@/lib/operator/data";
 import { lagosDateString } from "@/lib/time";
 
@@ -23,7 +23,7 @@ export default function EditPromoPage(props: PageProps<"/operator/promos/[id]">)
 
 async function EditPromo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await requireOperator(`/operator/promos/${id}`);
+  await requireOwner(`/operator/promos/${id}`);
   const promo = await getPromo(id);
   if (!promo) notFound();
   // ends_at is midnight after the last day, so step back a moment for the date input.

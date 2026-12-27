@@ -294,6 +294,6 @@ begin
     'email', now(), now(), now()
   );
 
-  insert into public.operators (user_id, full_name) values (operator_id, 'Demo Operator');
+  insert into public.operators (user_id, full_name, role) values (operator_id, 'Demo Operator', 'owner');
 end;
 $$;

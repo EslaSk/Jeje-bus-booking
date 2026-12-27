@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { friendlyDbError } from "./db-errors";
-import { normalizePlate, parsePromoForm, parseRouteForm, parseTripForm, parseVehicleForm, parseWholeNumber } from "./validation";
+import { normalizePlate, parsePromoForm, parseRouteForm, parseDriverForm, parseSettingsForm, parseTripForm, parseVehicleForm, parseWholeNumber } from "./validation";
 
 const ROUTE_ID = "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed";
 const VEHICLE_ID = "2c9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed";
@@ -23,7 +23,7 @@ describe("parseRouteForm", () => {
   it("cleans up a valid route", () => {
     expect(parseRouteForm(good)).toEqual({
       ok: true,
-      value: { origin: "Abuja", originTerminal: "Utako Terminal", destination: "Jos", destinationTerminal: "Jos Terminal", distanceKm: 285 },
+      value: { origin: "Abuja", originTerminal: "Utako Terminal", destination: "Jos", destinationTerminal: "Jos Terminal", distanceKm: 285, durationMinutes: null },
     });
   });
 
@@ -76,7 +76,7 @@ describe("parseTripForm", () => {
   it("converts Lagos time to UTC and keeps price in whole naira", () => {
     expect(parseTripForm(good, { now })).toEqual({
       ok: true,
-      value: { routeId: ROUTE_ID, vehicleId: VEHICLE_ID, departureAt: "2026-12-22T05:30:00.000Z", pricePerSeatNgn: 18500 },
+      value: { routeId: ROUTE_ID, vehicleId: VEHICLE_ID, driverId: null, departureAt: "2026-12-22T05:30:00.000Z", pricePerSeatNgn: 18500 },
     });
   });
 
@@ -161,5 +161,42 @@ describe("parsePromoForm", () => {
     const r = parsePromoForm({ ...good, code: "X!", percent: "25", endDate: "2027-03-01", maxUses: "0" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["code", "endDate", "maxUses", "percent"]);
+  });
+});
+
+describe("parseSettingsForm", () => {
+  const good = { maxContinuousDrivingMinutes: "300", breakEveryMinutes: "180", breakMinutes: "30", minRestMinutes: "480", maxDailyDrivingMinutes: "750", vehicleTurnaroundMinutes: "60" };
+  it("accepts the FRSC-based defaults", () => {
+    expect(parseSettingsForm(good)).toEqual({ ok: true, value: { maxContinuousDrivingMinutes: 300, breakEveryMinutes: 180, breakMinutes: 30, minRestMinutes: 480, maxDailyDrivingMinutes: 750, vehicleTurnaroundMinutes: 60 } });
+  });
+  it("refuses values outside the allowed range and breaks after the limit", () => {
+    const r = parseSettingsForm({ ...good, minRestMinutes: "60", breakEveryMinutes: "360", breakMinutes: "x" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["breakEveryMinutes", "breakMinutes", "minRestMinutes"]);
+  });
+});
+
+describe("parseDriverForm", () => {
+  it("normalises phone and licence", () => {
+    expect(parseDriverForm({ fullName: " Musa  Bello ", phone: "0803 123 4567", licenceNumber: "abc 123456", yearsDriving: "12", active: "on" })).toEqual({
+      ok: true,
+      value: { fullName: "Musa Bello", phone: "+2348031234567", licenceNumber: "ABC123456", yearsDriving: 12, active: true },
+    });
+  });
+  it("reports each bad field", () => {
+    const r = parseDriverForm({ fullName: "M", phone: "12345", licenceNumber: "ab", yearsDriving: "70" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(["fullName", "licenceNumber", "phone", "yearsDriving"]);
+  });
+});
+
+describe("route duration and trip driver", () => {
+  const route = { origin: "Lagos", originTerminal: "Jibowu", destination: "Ibadan", destinationTerminal: "Iwo Road", distanceKm: "130" };
+  it("leaves a blank duration for the database to estimate", () => {
+    const r = parseRouteForm(route);
+    expect(r.ok && r.value.durationMinutes).toBe(null);
+    const r2 = parseRouteForm({ ...route, durationMinutes: "150" });
+    expect(r2.ok && r2.value.durationMinutes).toBe(150);
+    expect(parseRouteForm({ ...route, durationMinutes: "5" }).ok).toBe(false);
   });
 });

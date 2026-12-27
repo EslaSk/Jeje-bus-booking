@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { formatShortDate, formatTime } from "../time";
+import { DEFAULT_LIMITS, type ScheduledTrip, type ScheduleLimits } from "./schedule";
 import { parseLayout, type OccupiedStatus, type SeatLayout } from "../seats";
 import { createClient } from "../supabase/server";
 import { isUuid } from "../trips";
@@ -23,6 +25,8 @@ export type OperatorRoute = {
   destination: string;
   destinationTerminal: string;
   distanceKm: number;
+  /** Planned driving time, without breaks. */
+  durationMinutes: number;
 };
 
 export type OperatorVehicleType = { id: string; slug: string; name: string; seatCount: number };
@@ -51,7 +55,8 @@ export type OperatorTrip = {
   seatsSold: number;
   seatsHeld: number;
   paidBookings: number;
-  revenueNgn: number;
+  /** Null for staff: only owners see money. */
+  revenueNgn: number | null;
 };
 
 export type DashboardStats = {
@@ -60,7 +65,8 @@ export type DashboardStats = {
   seatsToday: number;
   seatsSoldToday: number;
   bookingsPaidToday: number;
-  revenueTodayNgn: number;
+  /** Null for staff: only owners see money. */
+  revenueTodayNgn: number | null;
   liveHolds: number;
   upcomingTrips: number;
 };
@@ -87,6 +93,7 @@ type RouteRow = {
   destination: string;
   destination_terminal: string;
   distance_km: number;
+  duration_minutes: number;
 };
 
 const toRoute = (r: RouteRow): OperatorRoute => ({
@@ -96,9 +103,10 @@ const toRoute = (r: RouteRow): OperatorRoute => ({
   destination: r.destination,
   destinationTerminal: r.destination_terminal,
   distanceKm: r.distance_km,
+  durationMinutes: r.duration_minutes,
 });
 
-const ROUTE_COLUMNS = "id, origin, origin_terminal, destination, destination_terminal, distance_km";
+const ROUTE_COLUMNS = "id, origin, origin_terminal, destination, destination_terminal, distance_km, duration_minutes";
 
 export const listRoutes = cache(async (): Promise<OperatorRoute[]> => {
   const supabase = await createClient();
@@ -192,7 +200,7 @@ type TripRow = {
   seats_sold: number;
   seats_held: number;
   paid_bookings: number;
-  revenue_ngn: number | string;
+  revenue_ngn: number | string | null;
 };
 
 const toTrip = (t: TripRow): OperatorTrip => ({
@@ -211,7 +219,7 @@ const toTrip = (t: TripRow): OperatorTrip => ({
   seatsSold: t.seats_sold,
   seatsHeld: t.seats_held,
   paidBookings: t.paid_bookings,
-  revenueNgn: Number(t.revenue_ngn), // bigint arrives as a number or string; whole naira either way
+  revenueNgn: t.revenue_ngn === null ? null : Number(t.revenue_ngn), // bigint arrives as a number or string; whole naira either way
 });
 
 /** Trips departing in [fromIso, toIso). */
@@ -245,7 +253,7 @@ export async function getDashboard(day: string): Promise<DashboardStats> {
     seatsToday: Number(d.seats_today),
     seatsSoldToday: Number(d.seats_sold_today),
     bookingsPaidToday: Number(d.bookings_paid_today),
-    revenueTodayNgn: Number(d.revenue_today_ngn),
+    revenueTodayNgn: d.revenue_today_ngn === null || d.revenue_today_ngn === undefined ? null : Number(d.revenue_today_ngn),
     liveHolds: Number(d.live_holds),
     upcomingTrips: Number(d.upcoming_trips),
   };
@@ -355,4 +363,95 @@ export async function getPromo(id: string): Promise<OperatorPromo | null> {
   const { data, error } = await supabase.from("promo_codes").select(PROMO_COLUMNS).eq("id", id).maybeSingle<PromoRow>();
   if (error) throw new OperatorDataError("this promo code", error);
   return data ? toPromo(data) : null;
+}
+
+// --- Schedule settings and drivers ---------------------------------------------------
+
+export async function getScheduleLimits(): Promise<ScheduleLimits> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("operator_settings")
+    .select("max_continuous_driving_minutes, break_every_minutes, break_minutes, min_rest_minutes, max_daily_driving_minutes, vehicle_turnaround_minutes")
+    .eq("id", 1)
+    .maybeSingle<Record<string, number>>();
+  if (error) throw new OperatorDataError("schedule settings", error);
+  if (!data) return DEFAULT_LIMITS;
+  return {
+    maxContinuousDrivingMinutes: data.max_continuous_driving_minutes,
+    breakEveryMinutes: data.break_every_minutes,
+    breakMinutes: data.break_minutes,
+    minRestMinutes: data.min_rest_minutes,
+    maxDailyDrivingMinutes: data.max_daily_driving_minutes,
+    vehicleTurnaroundMinutes: data.vehicle_turnaround_minutes,
+  };
+}
+
+export type OperatorDriver = {
+  id: string;
+  fullName: string;
+  phone: string;
+  licenceNumber: string;
+  yearsDriving: number;
+  active: boolean;
+};
+
+type DriverRow = { id: string; full_name: string; phone: string; licence_number: string; years_driving: number; active: boolean };
+const DRIVER_COLUMNS = "id, full_name, phone, licence_number, years_driving, active";
+const toDriver = (r: DriverRow): OperatorDriver => ({
+  id: r.id,
+  fullName: r.full_name,
+  phone: r.phone,
+  licenceNumber: r.licence_number,
+  yearsDriving: r.years_driving,
+  active: r.active,
+});
+
+export const listDrivers = cache(async (): Promise<OperatorDriver[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("drivers").select(DRIVER_COLUMNS).order("full_name").returns<DriverRow[]>();
+  if (error) throw new OperatorDataError("drivers", error);
+  return (data ?? []).map(toDriver);
+});
+
+export async function getDriver(id: string): Promise<OperatorDriver | null> {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("drivers").select(DRIVER_COLUMNS).eq("id", id).maybeSingle<DriverRow>();
+  if (error) throw new OperatorDataError("this driver", error);
+  return data ? toDriver(data) : null;
+}
+
+type ScheduleRow = { id: string; departure_at: string; routes: { origin: string; destination: string; duration_minutes: number } };
+
+/** Trips for one driver or vehicle around a time, in the shape the schedule checks need. */
+export async function scheduledTripsFor(column: "driver_id" | "vehicle_id", id: string, aroundIso: string): Promise<ScheduledTrip[]> {
+  const supabase = await createClient();
+  const at = Date.parse(aroundIso);
+  const { data, error } = await supabase
+    .from("trips")
+    .select("id, departure_at, routes!inner(origin, destination, duration_minutes)")
+    .eq(column, id)
+    .gte("departure_at", new Date(at - 2 * 86_400_000).toISOString())
+    .lte("departure_at", new Date(at + 2 * 86_400_000).toISOString())
+    .returns<ScheduleRow[]>();
+  if (error) throw new OperatorDataError("the schedule", error);
+  return (data ?? []).map((t) => ({
+    tripId: t.id,
+    departureAt: t.departure_at,
+    drivingMinutes: t.routes.duration_minutes,
+    label: `${t.routes.origin} → ${t.routes.destination} at ${formatTime(t.departure_at)} ${formatShortDate(t.departure_at)}`,
+  }));
+}
+
+/** The driver on a trip, if one is assigned. */
+export async function getTripDriver(tripId: string): Promise<OperatorDriver | null> {
+  if (!isUuid(tripId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trips")
+    .select(`drivers(${DRIVER_COLUMNS})`)
+    .eq("id", tripId)
+    .maybeSingle<{ drivers: DriverRow | null }>();
+  if (error) throw new OperatorDataError("this trip's driver", error);
+  return data?.drivers ? toDriver(data.drivers) : null;
 }

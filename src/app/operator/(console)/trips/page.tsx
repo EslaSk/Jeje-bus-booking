@@ -29,7 +29,8 @@ async function Trips({ searchParams }: { searchParams: Promise<Record<string, st
   const today = lagosDateString();
   const date = requested ?? today;
   const trips = await listTrips(lagosLocalToUtc(date, "00:00")!, lagosLocalToUtc(addDays(date, 1), "00:00")!);
-  const revenue = trips.reduce((sum, t) => sum + t.revenueNgn, 0);
+  // Staff get no money figures from the database (revenueNgn is null).
+  const revenue = trips.every((t) => t.revenueNgn !== null) ? trips.reduce((sum, t) => sum + (t.revenueNgn ?? 0), 0) : null;
   const sold = trips.reduce((sum, t) => sum + t.seatsSold, 0);
   const seats = trips.reduce((sum, t) => sum + t.seatCount, 0);
 
@@ -68,7 +69,7 @@ async function Trips({ searchParams }: { searchParams: Promise<Record<string, st
       {trips.length ? (
         <>
           <p className="text-sm text-mist-400">
-            {trips.length} trip{trips.length === 1 ? "" : "s"} · {sold}/{seats} seats sold · {formatNaira(revenue)} taken
+            {trips.length} trip{trips.length === 1 ? "" : "s"} · {sold}/{seats} seats sold{revenue !== null ? ` · ${formatNaira(revenue)} taken` : ""}
           </p>
           <TripRows trips={trips} />
         </>

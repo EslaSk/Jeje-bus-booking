@@ -1,14 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireOperator } from "@/lib/operator/auth";
-import { listVehicleTypes, toiletTypeIds } from "@/lib/operator/data";
+import { requireOperator, requireOwner } from "@/lib/operator/auth";
+import { getScheduleLimits, listVehicleTypes, scheduledTripsFor, toiletTypeIds } from "@/lib/operator/data";
+import { checkDriverSchedule, checkVehicleSchedule, type ScheduledTrip } from "@/lib/operator/schedule";
 import { friendlyDbError, type DbError, type Entity } from "@/lib/operator/db-errors";
 import { loginHref, OPERATOR_HOME, safeOperatorPath } from "@/lib/operator/paths";
 import {
   formToObject,
+  parseDriverForm,
   parsePromoForm,
   parseRouteForm,
+  parseSettingsForm,
   parseTripForm,
   parseVehicleForm,
   type FieldErrors,
@@ -95,6 +98,8 @@ export async function saveRoute(routeId: string | null, _prev: FormState, formDa
     destination: parsed.value.destination,
     destination_terminal: parsed.value.destinationTerminal,
     distance_km: parsed.value.distanceKm,
+    // Null: the database estimates driving time from the distance.
+    duration_minutes: parsed.value.durationMinutes,
   };
   const supabase = await createClient();
   const query = routeId && isUuid(routeId) ? supabase.from("routes").update(row).eq("id", routeId) : supabase.from("routes").insert(row);
@@ -118,7 +123,7 @@ export async function deleteRoute(routeId: string): Promise<FormState> {
 // --- Promo codes -------------------------------------------------------------------
 
 export async function savePromo(promoId: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireOperator();
+  await requireOwner();
   const values = typed(formData);
   const parsed = parsePromoForm(formToObject(formData));
   if (!parsed.ok) return { fieldErrors: parsed.errors, values };
@@ -142,7 +147,7 @@ export async function savePromo(promoId: string | null, _prev: FormState, formDa
 }
 
 export async function deletePromo(promoId: string): Promise<FormState> {
-  await requireOperator();
+  await requireOwner();
   if (!isUuid(promoId)) return GONE("promo code");
   const supabase = await createClient();
   const { data, error } = await supabase.from("promo_codes").delete().eq("id", promoId).select("id");
@@ -209,9 +214,13 @@ export async function saveTrip(tripId: string | null, _prev: FormState, formData
   const parsed = unchangedTime ? first : parseTripForm(formToObject(formData));
   if (!parsed.ok) return { fieldErrors: parsed.errors, values };
 
+  const scheduleProblem = await checkTripSchedule(editing, parsed.value);
+  if (scheduleProblem) return { ...scheduleProblem, values };
+
   const row = {
     route_id: parsed.value.routeId,
     vehicle_id: parsed.value.vehicleId,
+    driver_id: parsed.value.driverId,
     departure_at: parsed.value.departureAt,
     price_per_seat_ngn: parsed.value.pricePerSeatNgn,
   };
@@ -232,4 +241,109 @@ export async function deleteTrip(tripId: string): Promise<FormState> {
   if (!data?.length) return GONE("trip");
   const day = trip ? lagosDateString(new Date(trip.departure_at as string)) : "";
   redirect(`${OPERATOR_HOME}/trips?deleted=1${day ? `&date=${day}` : ""}`);
+}
+
+/**
+ * Runs the driver and vehicle rules (operator_settings limits) against the
+ * trips around the new departure. Only problems this trip adds count, so an
+ * older clash elsewhere doesn't block an unrelated save.
+ */
+async function checkTripSchedule(
+  tripId: string | null,
+  trip: { routeId: string; vehicleId: string; driverId: string | null; departureAt: string },
+): Promise<FormState<"vehicleId" | "driverId"> | null> {
+  const supabase = await createClient();
+  const { data: route } = await supabase
+    .from("routes")
+    .select("origin, destination, duration_minutes")
+    .eq("id", trip.routeId)
+    .maybeSingle<{ origin: string; destination: string; duration_minutes: number }>();
+  if (!route) return null; // the insert will fail with a clear foreign-key message
+  const limits = await getScheduleLimits();
+  const self: ScheduledTrip = {
+    tripId: tripId ?? "new",
+    departureAt: trip.departureAt,
+    drivingMinutes: route.duration_minutes,
+    label: "this trip",
+  };
+  const others = async (column: "driver_id" | "vehicle_id", id: string) =>
+    (await scheduledTripsFor(column, id, trip.departureAt)).filter((t) => t.tripId !== tripId);
+  // Problems this trip adds: with it, minus what the schedule already had without it.
+  const added = (check: (t: ScheduledTrip[], l: typeof limits) => string[], rest: ScheduledTrip[]) => {
+    const before = new Set(check(rest, limits));
+    return check([self, ...rest], limits)
+      .filter((p) => !before.has(p))
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+  };
+
+  const fieldErrors: FieldErrors<"vehicleId" | "driverId"> = {};
+  const vehicle = added(checkVehicleSchedule, await others("vehicle_id", trip.vehicleId));
+  if (vehicle.length) fieldErrors.vehicleId = vehicle[0];
+  if (trip.driverId) {
+    const driver = added(checkDriverSchedule, await others("driver_id", trip.driverId));
+    if (driver.length) fieldErrors.driverId = driver[0];
+  }
+  if (!Object.keys(fieldErrors).length) return null;
+  return { error: "This trip breaks the schedule rules. Pick another vehicle or driver, or change the time.", fieldErrors };
+}
+
+// --- Drivers -------------------------------------------------------------------
+
+export async function saveDriver(driverId: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOperator();
+  const values = typed(formData);
+  const parsed = parseDriverForm(formToObject(formData));
+  if (!parsed.ok) return { fieldErrors: parsed.errors, values };
+
+  const row = {
+    full_name: parsed.value.fullName,
+    phone: parsed.value.phone,
+    licence_number: parsed.value.licenceNumber,
+    years_driving: parsed.value.yearsDriving,
+    active: parsed.value.active,
+  };
+  const supabase = await createClient();
+  const query = driverId && isUuid(driverId) ? supabase.from("drivers").update(row).eq("id", driverId) : supabase.from("drivers").insert(row);
+  const { data, error } = await query.select("id");
+  if (error) return failure("driver", error, "save", values);
+  if (!data?.length) return GONE("driver");
+  redirect(`${OPERATOR_HOME}/drivers?saved=${data[0].id}`);
+}
+
+export async function deleteDriver(driverId: string): Promise<FormState> {
+  await requireOperator();
+  if (!isUuid(driverId)) return GONE("driver");
+  const supabase = await createClient();
+  // Trips keep running; they just lose their driver (on delete set null).
+  const { data, error } = await supabase.from("drivers").delete().eq("id", driverId).select("id");
+  if (error) return failure("driver", error, "delete");
+  if (!data?.length) return GONE("driver");
+  redirect(`${OPERATOR_HOME}/drivers?deleted=1`);
+}
+
+// --- Schedule settings (owner only) --------------------------------------------------
+
+export async function saveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner();
+  const values = typed(formData);
+  const parsed = parseSettingsForm(formToObject(formData));
+  if (!parsed.ok) return { fieldErrors: parsed.errors, values };
+  const v = parsed.value;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("operator_settings")
+    .update({
+      max_continuous_driving_minutes: v.maxContinuousDrivingMinutes,
+      break_every_minutes: v.breakEveryMinutes,
+      break_minutes: v.breakMinutes,
+      min_rest_minutes: v.minRestMinutes,
+      max_daily_driving_minutes: v.maxDailyDrivingMinutes,
+      vehicle_turnaround_minutes: v.vehicleTurnaroundMinutes,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", 1)
+    .select("id");
+  if (error) return failure("settings", error, "save", values);
+  if (!data?.length) return { error: "Only the owner can change these settings.", values };
+  redirect(`${OPERATOR_HOME}/settings?saved=1`);
 }
