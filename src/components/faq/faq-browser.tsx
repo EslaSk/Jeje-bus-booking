@@ -12,13 +12,21 @@ export function FaqBrowser() {
 
   // Open the question named in the address (/faq#refunds), on first load and when the hash changes.
   useEffect(() => {
-    const sync = () => {
+    const openFromHash = () => {
       const el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-      if (el instanceof HTMLDetailsElement) el.open = true;
+      if (el instanceof HTMLDetailsElement) {
+        el.open = true;
+        el.scrollIntoView({ block: "start" });
+      }
     };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    // A link followed mid-search: clear the search so the answer is on the page, then open it.
+    const onHashChange = () => {
+      setQuery("");
+      requestAnimationFrame(openFromHash);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
   return (
