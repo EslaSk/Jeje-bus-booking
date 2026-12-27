@@ -11,6 +11,7 @@ import { parseQuote } from "@/lib/express/parcels";
 import { calculateParcelPrice, PARCEL_BANDS } from "@/lib/pricing";
 import { formatShortDate, formatTime } from "@/lib/time";
 import { getRoutes } from "@/lib/trips";
+import { T } from "@/components/i18n/t";
 
 export const metadata: Metadata = {
   title: "Jeje Express: send a parcel",
@@ -24,10 +25,11 @@ export default function ExpressPage(props: PageProps<"/express">) {
         <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">
           <BagIcon className="size-4" /> Jeje Express
         </p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Send a parcel on the next bus</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <T k="express.title" />
+        </h1>
         <p className="text-mist-300">
-          Drop it at a Jeje terminal, it rides in the hold of a scheduled bus, and the receiver collects it at the other end with a 4-digit code.
-          Track it the whole way.
+          <T k="express.intro" />
         </p>
         <p className="text-sm">
           <Link href="/express/track" className="text-accent underline-offset-4 hover:underline">

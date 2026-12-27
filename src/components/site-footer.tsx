@@ -1,28 +1,40 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { LanguageSwitcher } from "./i18n/language-switcher";
+import { T } from "./i18n/t";
+
+const LINK = "text-mist-400 underline-offset-4 hover:text-accent hover:underline";
 
 export function SiteFooter() {
   return (
     <footer className="no-print mt-16 border-t border-white/5">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-mist-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-mist-500 sm:px-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <T k="footer.tagline" />{" "}
+            <Link href="/help" className={LINK}>
+              <T k="footer.help" />
+            </Link>
+            {" · "}
+            <Link href="/charter" className={LINK}>
+              <T k="footer.hireBus" />
+            </Link>
+            {" · "}
+            <Link href="/express/track" className={LINK}>
+              <T k="footer.track" />
+            </Link>
+            {" · "}
+            <Link href="/operator" className={LINK}>
+              <T k="footer.operator" />
+            </Link>
+          </p>
+          <Suspense fallback={<span className="h-9" aria-hidden="true" />}>
+            <LanguageSwitcher />
+          </Suspense>
+        </div>
         <p>
-          © 2026 Jeje. A portfolio project.{" "}
-          <Link href="/help" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
-            Help and contact
-          </Link>
-          {" · "}
-          <Link href="/charter" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
-            Hire a bus
-          </Link>
-          {" · "}
-          <Link href="/express/track" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
-            Track a parcel
-          </Link>
-          {" · "}
-          <Link href="/operator" className="text-mist-400 underline-offset-4 hover:text-accent hover:underline">
-            Operator console
-          </Link>
+          <T k="footer.demo" />
         </p>
-        <p>Payments are simulated. No real money is taken. Times shown in Lagos time (WAT).</p>
       </div>
     </footer>
   );

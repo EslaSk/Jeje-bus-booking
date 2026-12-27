@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BagIcon } from "@/components/icons";
 import { ContactOptions } from "@/components/support/contact-options";
 import { MESSAGES } from "@/lib/auth/paths";
+import { T } from "@/components/i18n/t";
 
 export const metadata: Metadata = {
   title: "Help and contact",
@@ -49,7 +50,9 @@ export default function HelpPage() {
   return (
     <main id="main" className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
       <header className="max-w-2xl space-y-2">
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Help and contact</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <T k="help.title" />
+        </h1>
         <p className="text-mist-300">Questions about a trip, a refund, or something you left behind? Here is how to reach us.</p>
       </header>
 

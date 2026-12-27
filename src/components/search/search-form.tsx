@@ -5,6 +5,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { ArrowRightIcon, CalendarIcon, PinIcon, SearchIcon, SeatIcon, SwapIcon } from "@/components/icons";
 import { useVehicleChoiceListener } from "@/lib/use-vehicle-choice";
 import { announceVehicleChoice } from "@/lib/vehicle-choice";
+import { searchLabels, type SearchLabels } from "@/lib/i18n/search-labels";
 
 type RoutePair = { origin: string; destination: string };
 type VehicleOption = { slug: string; name: string };
@@ -16,6 +17,8 @@ type Props = {
   vehicleTypes: VehicleOption[];
   defaults: { from?: string; to?: string; date?: string; vehicle?: string };
   variant?: "hero" | "compact";
+  /** Field text in the visitor's language (English by default). */
+  labels?: SearchLabels;
   /** Fixed id for the vehicle field, so the home page ride cards can scroll to it. */
   vehicleFieldId?: string;
 };
@@ -24,7 +27,8 @@ type Props = {
  * Origin, destination, date, and an optional vehicle type. Submits as a plain GET to /search, so it works
  * before JavaScript loads; with JavaScript, Next's <Form> navigates client-side.
  */
-export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, variant = "hero", vehicleFieldId }: Props) {
+export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, variant = "hero", vehicleFieldId, labels = searchLabels("en") }: Props) {
+  const l = labels;
   const generatedVehicleId = useId();
   const ids = { from: useId(), to: useId(), date: useId(), vehicle: vehicleFieldId ?? generatedVehicleId };
   const origins = useMemo(() => [...new Set(routes.map((r) => r.origin))].sort(), [routes]);
@@ -77,9 +81,9 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
           ? "grid gap-2 lg:grid-cols-[1fr_auto_1fr_minmax(11.5rem,0.8fr)_minmax(10rem,0.8fr)_auto] lg:items-center"
           : "grid gap-3 lg:grid-cols-[1fr_auto_1fr_minmax(12rem,0.85fr)_minmax(10.5rem,0.85fr)_auto] lg:items-center"
       }
-      aria-label="Search trips"
+      aria-label={l["search.aria"]}
     >
-      <FieldShell label="From" htmlFor={ids.from} icon={<PinIcon className="size-4" />}>
+      <FieldShell label={l["search.from"]} htmlFor={ids.from} icon={<PinIcon className="size-4" />}>
         <select
           id={ids.from}
           name="from"
@@ -89,7 +93,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
           className="field pl-10"
         >
           <option value="" disabled>
-            Leaving from
+            {l["search.leavingFrom"]}
           </option>
           {origins.map((city) => (
             <option key={city} value={city}>
@@ -103,13 +107,13 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
         type="button"
         onClick={swap}
         disabled={!canSwap}
-        aria-label="Swap origin and destination"
+        aria-label={l["search.swap"]}
         className="mx-auto -my-3 grid size-10 place-items-center rounded-full border border-white/10 bg-ink-800 text-mist-300 transition hover:border-accent/60 hover:text-accent disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:text-mist-300 lg:my-0 motion-safe:hover:rotate-180 motion-safe:duration-500"
       >
         <SwapIcon className="size-4 lg:rotate-90" />
       </button>
 
-      <FieldShell label="To" htmlFor={ids.to} icon={<PinIcon className="size-4" />}>
+      <FieldShell label={l["search.to"]} htmlFor={ids.to} icon={<PinIcon className="size-4" />}>
         <select
           id={ids.to}
           name="to"
@@ -120,7 +124,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
           className="field pl-10 disabled:opacity-60"
         >
           <option value="" disabled>
-            {from ? "Going to" : "Choose a departure city first"}
+            {from ? l["search.goingTo"] : l["search.chooseFromFirst"]}
           </option>
           {destinations.map((city) => (
             <option key={city} value={city}>
@@ -130,7 +134,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
         </select>
       </FieldShell>
 
-      <FieldShell label="Travel date" htmlFor={ids.date} icon={<CalendarIcon className="size-4" />}>
+      <FieldShell label={l["search.date"]} htmlFor={ids.date} icon={<CalendarIcon className="size-4" />}>
         <input
           id={ids.date}
           type="date"
@@ -144,7 +148,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
         />
       </FieldShell>
 
-      <FieldShell label="Vehicle" htmlFor={ids.vehicle} icon={<SeatIcon className="size-4" />}>
+      <FieldShell label={l["search.vehicle"]} htmlFor={ids.vehicle} icon={<SeatIcon className="size-4" />}>
         <select
           id={ids.vehicle}
           name="vehicle"
@@ -152,7 +156,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
           onChange={(e) => changeVehicle(e.target.value)}
           className="field pl-10"
         >
-          <option value="">Any vehicle</option>
+          <option value="">{l["search.anyVehicle"]}</option>
           {vehicleTypes.map((v) => (
             <option key={v.slug} value={v.slug}>
               {v.name}
@@ -163,7 +167,7 @@ export function SearchForm({ routes, today, maxDate, vehicleTypes, defaults, var
 
       <button type="submit" className={`btn-primary ${compact ? "h-12" : "h-14 px-6 text-base"}`} disabled={!from || !to}>
         <SearchIcon className="size-5" />
-        <span>{compact ? "Update" : "Find trips"}</span>
+        <span>{compact ? l["search.update"] : l["search.find"]}</span>
         {!compact && <ArrowRightIcon className="size-4" />}
       </button>
     </Form>

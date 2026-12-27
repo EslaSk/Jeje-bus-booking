@@ -11,6 +11,8 @@ import { SearchForm } from "./search-form";
 import { SearchFormSkeleton } from "./search-form-skeleton";
 import { TripCardSkeleton } from "./trip-card";
 import { TripResults } from "./trip-results";
+import { getLocale } from "@/lib/i18n/server";
+import { searchLabels } from "@/lib/i18n/search-labels";
 
 const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -24,7 +26,7 @@ export async function SearchResults({
   const today = lagosDateString();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
   const parsed = parseSearchParams(raw, today);
-  const [routes, vehicleTypes] = await Promise.all([getRoutes(), getVehicleTypes()]);
+  const [routes, vehicleTypes, locale] = await Promise.all([getRoutes(), getVehicleTypes(), getLocale()]);
 
   const form = (
     <div className="card p-3">
@@ -35,6 +37,7 @@ export async function SearchResults({
         maxDate={maxDate}
         vehicleTypes={vehicleTypes}
         defaults={parsed.ok ? parsed.query : parsed.partial}
+        labels={searchLabels(locale)}
       />
     </div>
   );

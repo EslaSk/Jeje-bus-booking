@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountLink } from "./auth/account-link";
 import { BagIcon, RouteIcon, TicketIcon } from "./icons";
 import { Logo } from "./logo";
+import { T } from "./i18n/t";
 
 export function SiteHeader() {
   return (
@@ -12,11 +13,13 @@ export function SiteHeader() {
         <nav aria-label="Main" className="flex items-center gap-1.5 sm:gap-3">
           <p className="hidden items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-mist-400 xl:flex">
             <span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)]" aria-hidden="true" />
-            Live seat availability
+            <T k="nav.liveSeats" />
           </p>
           <Link href="/charter" className="btn-ghost px-3 py-1.5 text-sm">
             <RouteIcon className="size-4 text-accent" />
-            <span className="max-md:sr-only">Hire a bus</span>
+            <span className="max-md:sr-only">
+              <T k="nav.hireBus" />
+            </span>
           </Link>
           <Link href="/express" className="btn-ghost px-3 py-1.5 text-sm">
             <BagIcon className="size-4 text-accent" />
@@ -24,7 +27,9 @@ export function SiteHeader() {
           </Link>
           <Link href="/bookings" className="btn-ghost px-3 py-1.5 text-sm">
             <TicketIcon className="size-4 text-accent" />
-            <span className="max-md:sr-only">Find my booking</span>
+            <span className="max-md:sr-only">
+              <T k="nav.findBooking" />
+            </span>
           </Link>
           {/* The link reads the current path, which only exists at request time. */}
           <Suspense fallback={<span className="inline-block h-9 w-24" aria-hidden="true" />}>

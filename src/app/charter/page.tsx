@@ -11,6 +11,7 @@ import { calculateCharterPrice } from "@/lib/pricing";
 import { addDays, formatLongDate, formatTime, lagosDateString } from "@/lib/time";
 import { getRoutes, getVehicleTypes } from "@/lib/trips";
 import type { RouteSummary } from "@/lib/types";
+import { T } from "@/components/i18n/t";
 
 export const metadata: Metadata = {
   title: "Jeje Charter: hire a whole bus",
@@ -24,10 +25,11 @@ export default function CharterPage(props: PageProps<"/charter">) {
         <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">
           Jeje Charter
         </p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Hire the whole vehicle</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <T k="charter.title" />
+        </h1>
         <p className="text-mist-300">
-          A Sienna for the family, a Hiace for the wedding party, or a 50-seat coach for the church or school trip. Your group, your pickup point, a
-          licensed Jeje driver. Instant price, no haggling.
+          <T k="charter.intro" />
         </p>
       </header>
       <Suspense fallback={<div className="skeleton h-96" />}>

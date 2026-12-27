@@ -5,10 +5,12 @@ import { MAX_DAYS_AHEAD } from "@/lib/search";
 import { addDays, lagosDateString } from "@/lib/time";
 import { getRoutes, getVehicleTypes } from "@/lib/trips";
 import { HOME_VEHICLE_FIELD_ID } from "@/lib/vehicle-choice";
+import { getLocale } from "@/lib/i18n/server";
+import { searchLabels } from "@/lib/i18n/search-labels";
 
 export async function HomeSearch() {
   await io(); // "today" must be computed per request, in Lagos time
-  const [routes, vehicleTypes] = await Promise.all([getRoutes(), getVehicleTypes()]);
+  const [routes, vehicleTypes, locale] = await Promise.all([getRoutes(), getVehicleTypes(), getLocale()]);
   const today = lagosDateString();
   return (
     <SearchForm
@@ -18,6 +20,7 @@ export async function HomeSearch() {
       vehicleTypes={vehicleTypes}
       vehicleFieldId={HOME_VEHICLE_FIELD_ID}
       defaults={{ from: HUB_CITY, to: DEFAULT_DESTINATION, date: today }}
+      labels={searchLabels(locale)}
     />
   );
 }
