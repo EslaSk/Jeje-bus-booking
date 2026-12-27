@@ -7,11 +7,14 @@ import { CharterQuoteForm } from "@/components/charter/quote-form";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { CHARTERABLE, charterQuoteParams, parseCharterQuote, type CharterQuote } from "@/lib/charter/charters";
 import { charterVehiclesFree } from "@/lib/charter/data";
-import { calculateCharterPrice } from "@/lib/pricing";
+import { calculateCharterPrice, PRESTIGE_DOOR_TO_DOOR_NGN } from "@/lib/pricing";
 import { addDays, formatLongDate, formatTime, lagosDateString } from "@/lib/time";
 import { getRoutes, getVehicleTypes } from "@/lib/trips";
 import type { RouteSummary } from "@/lib/types";
 import { T } from "@/components/i18n/t";
+import { getPassengerSession } from "@/lib/auth/passenger";
+import { formatNaira } from "@/lib/money";
+import { getActiveConcierge } from "@/lib/prestige/concierge";
 
 export const metadata: Metadata = {
   title: "Jeje Charter: hire a whole bus",
@@ -64,7 +67,8 @@ async function Vehicles({ quote, route }: { quote: CharterQuote; route: RouteSum
   const types = (await getVehicleTypes()).filter((t) => CHARTERABLE.includes(t.slug));
   // Same window the database uses: one way, the vehicle drives back empty.
   const endsAt = new Date(Date.parse(quote.returnAt ?? quote.pickupAt) + (quote.returnAt ? 1 : 2) * route.durationMinutes * 60_000).toISOString();
-  const free = await Promise.all(types.map((t) => charterVehiclesFree(t.slug, quote.pickupAt, endsAt)));
+  const [free, session] = await Promise.all([Promise.all(types.map((t) => charterVehiclesFree(t.slug, quote.pickupAt, endsAt))), getPassengerSession()]);
+  const concierge = session.status === "passenger" && Boolean(await getActiveConcierge(session.profile.userId));
 
   return (
     <section className="space-y-3" aria-labelledby="vehicles-title">
@@ -80,10 +84,11 @@ async function Vehicles({ quote, route }: { quote: CharterQuote; route: RouteSum
       </div>
       <ul className="space-y-3" data-testid="charter-vehicles">
         {types.map((t, i) => {
-          const price = calculateCharterPrice({ vehicleTypeSlug: t.slug, distanceKm: route.distanceKm, returnTrip: quote.returnTrip, nights: quote.nights });
+          const price = calculateCharterPrice({ vehicleTypeSlug: t.slug, distanceKm: route.distanceKm, returnTrip: quote.returnTrip, nights: quote.nights, concierge });
           const tooSmall = quote.passengers > t.seatCount;
           const bookable = !tooSmall && free[i] > 0;
-          const href = `/charter/book?${charterQuoteParams({ ...quote, vehicleTypeSlug: t.slug })}`;
+          const href = `/charter/book?${charterQuoteParams({ ...quote, vehicleTypeSlug: t.slug, doorToDoor: false })}`;
+          const prestige = t.slug === "prestige";
           return (
             <li key={t.slug} className={`card space-y-3 p-4 ${bookable ? "" : "opacity-70"}`} data-testid={`charter-option-${t.slug}`}>
               <div className="flex items-center justify-between gap-3">
@@ -99,9 +104,25 @@ async function Vehicles({ quote, route }: { quote: CharterQuote; route: RouteSum
               ) : free[i] === 0 ? (
                 <p className="text-sm text-mist-400">Fully booked for these dates.</p>
               ) : (
-                <Link href={href} className="btn-primary w-full justify-center">
-                  Hire this {t.name.toLowerCase()}
-                </Link>
+                <div className="space-y-2">
+                  <Link href={href} className="btn-primary w-full justify-center">
+                    Hire this {t.name.toLowerCase()}
+                  </Link>
+                  {prestige && (
+                    <Link href={`/charter/book?${charterQuoteParams({ ...quote, vehicleTypeSlug: t.slug, doorToDoor: true })}`} className="btn-ghost w-full justify-center text-sm">
+                      With door-to-door (+{formatNaira(PRESTIGE_DOOR_TO_DOOR_NGN)} a leg)
+                    </Link>
+                  )}
+                </div>
+              )}
+              {prestige && (
+                <p className="text-xs text-mist-400">
+                  Drinks, snacks, welcome pack and meet &amp; greet included.{" "}
+                  <Link href="/prestige" className="text-accent underline-offset-4 hover:underline">
+                    About Prestige
+                  </Link>
+                  {concierge ? " · Concierge price" : ""}
+                </p>
               )}
             </li>
           );

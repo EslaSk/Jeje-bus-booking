@@ -20,6 +20,10 @@ export function SiteFooter() {
               <T k="footer.hireBus" />
             </Link>
             {" · "}
+            <Link href="/prestige" className={LINK}>
+              Prestige
+            </Link>
+            {" · "}
             <Link href="/express/track" className={LINK}>
               <T k="footer.track" />
             </Link>

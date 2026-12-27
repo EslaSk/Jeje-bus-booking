@@ -79,4 +79,6 @@ export type VehicleTypeSummary = {
   seatCount: number;
   description: string;
   amenities: string[];
+  /** Hired as a whole vehicle only (Prestige): never in seat search. */
+  charterOnly: boolean;
 };

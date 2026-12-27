@@ -167,11 +167,18 @@ export function calculateParcelPrice({
  * trip costs 90% of the outward leg again, plus a charge for each night the
  * vehicle and driver wait between the two legs.
  */
-export const CHARTER_RATES: Record<string, { perKmNgn: number; minimumNgn: number; perNightNgn: number }> = {
-  comfort: { perKmNgn: 650, minimumNgn: 80_000, perNightNgn: 35_000 },
-  minibus: { perKmNgn: 900, minimumNgn: 120_000, perNightNgn: 45_000 },
-  coach: { perKmNgn: 2_200, minimumNgn: 350_000, perNightNgn: 90_000 },
+export const CHARTER_RATES: Record<string, { baseNgn: number; perKmNgn: number; minimumNgn: number; perNightNgn: number }> = {
+  comfort: { baseNgn: 0, perKmNgn: 650, minimumNgn: 80_000, perNightNgn: 35_000 },
+  minibus: { baseNgn: 0, perKmNgn: 900, minimumNgn: 120_000, perNightNgn: 45_000 },
+  coach: { baseNgn: 0, perKmNgn: 2_200, minimumNgn: 350_000, perNightNgn: 90_000 },
+  // Prestige Sprinter: about ₦350k Abuja to Lagos and ₦150k Lagos to Ibadan. Drinks, snacks, welcome pack and meet & greet included.
+  prestige: { baseNgn: 105_000, perKmNgn: 320, minimumNgn: 150_000, perNightNgn: 60_000 },
 };
+/** Prestige only: pickup at the customer's address and drop-off at another, per leg. */
+export const PRESTIGE_DOOR_TO_DOOR_NGN = 15_000;
+/** Jeje Concierge: yearly fee, and its discount on Prestige hires. */
+export const CONCIERGE_PRICE_NGN = 250_000;
+export const CONCIERGE_PRESTIGE_PERCENT = 10;
 export const CHARTER_RETURN_PERCENT = 90;
 export const CHARTER_MAX_NIGHTS = 7;
 
@@ -181,6 +188,9 @@ export type CharterPrice = {
   returnNgn: number;
   nights: number;
   waitingNgn: number;
+  doorToDoorNgn: number;
+  /** Jeje Concierge discount (Prestige only), already taken off the total. */
+  discountNgn: number;
   totalNgn: number;
 };
 
@@ -192,19 +202,28 @@ export function calculateCharterPrice({
   distanceKm,
   returnTrip = false,
   nights = 0,
+  doorToDoor = false,
+  concierge = false,
 }: {
   vehicleTypeSlug: string;
   distanceKm: number;
   returnTrip?: boolean;
   nights?: number;
+  doorToDoor?: boolean;
+  /** The customer is an active Jeje Concierge member. */
+  concierge?: boolean;
 }): CharterPrice {
   const rate = CHARTER_RATES[vehicleTypeSlug];
   if (!rate) throw new RangeError(`This vehicle type can't be chartered: ${vehicleTypeSlug}`);
   if (!Number.isSafeInteger(distanceKm) || distanceKm < 1) throw new RangeError(`Distance must be a positive whole number of km, got ${distanceKm}`);
   if (!Number.isSafeInteger(nights) || nights < 0 || nights > CHARTER_MAX_NIGHTS) throw new RangeError(`Nights must be 0 to ${CHARTER_MAX_NIGHTS}, got ${nights}`);
   if (!returnTrip && nights > 0) throw new RangeError("Only a return trip has nights between legs");
-  const outwardNgn = toHundred(Math.max(rate.minimumNgn, distanceKm * rate.perKmNgn));
+  if (doorToDoor && vehicleTypeSlug !== "prestige") throw new RangeError("Door-to-door is a Prestige service");
+  const outwardNgn = toHundred(Math.max(rate.minimumNgn, rate.baseNgn + distanceKm * rate.perKmNgn));
   const returnNgn = returnTrip ? toHundred((outwardNgn * CHARTER_RETURN_PERCENT) / 100) : 0;
   const waitingNgn = nights * rate.perNightNgn;
-  return { vehicleTypeSlug, outwardNgn, returnNgn, nights, waitingNgn, totalNgn: outwardNgn + returnNgn + waitingNgn };
+  const doorToDoorNgn = doorToDoor ? (returnTrip ? 2 : 1) * PRESTIGE_DOOR_TO_DOOR_NGN : 0;
+  const subtotal = outwardNgn + returnNgn + waitingNgn + doorToDoorNgn;
+  const discountNgn = concierge && vehicleTypeSlug === "prestige" ? toHundred((subtotal * CONCIERGE_PRESTIGE_PERCENT) / 100) : 0;
+  return { vehicleTypeSlug, outwardNgn, returnNgn, nights, waitingNgn, doorToDoorNgn, discountNgn, totalNgn: subtotal - discountNgn };
 }

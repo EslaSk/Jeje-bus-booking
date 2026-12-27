@@ -18,6 +18,8 @@ export type Charter = {
   nights: number;
   passengerCount: number;
   pickupPoint: string;
+  doorToDoor: boolean;
+  dropoffPoint: string | null;
   contactName: string;
   contactPhone: string;
   notes: string | null;
@@ -42,6 +44,8 @@ type CharterRow = {
   nights: number;
   passenger_count: number;
   pickup_point: string;
+  door_to_door: boolean;
+  dropoff_point: string | null;
   contact_name: string;
   contact_phone: string;
   notes: string | null;
@@ -55,7 +59,7 @@ type CharterRow = {
 };
 
 export const CHARTER_COLUMNS =
-  "id, code, status, origin, destination, distance_km, pickup_at, return_at, ends_at, nights, passenger_count, pickup_point, contact_name, contact_phone, notes, price_ngn, expires_at, paid_at, vehicle_id, driver_id, created_at, vehicle_types!inner(id, slug, name, seat_count)";
+  "id, code, status, origin, destination, distance_km, pickup_at, return_at, ends_at, nights, passenger_count, pickup_point, door_to_door, dropoff_point, contact_name, contact_phone, notes, price_ngn, expires_at, paid_at, vehicle_id, driver_id, created_at, vehicle_types!inner(id, slug, name, seat_count)";
 
 /** Call after `await io()`: an unpaid charter past its 30 minutes reads as expired. */
 export function toCharter(r: CharterRow): Charter {
@@ -74,6 +78,8 @@ export function toCharter(r: CharterRow): Charter {
     nights: r.nights,
     passengerCount: r.passenger_count,
     pickupPoint: r.pickup_point,
+    doorToDoor: r.door_to_door,
+    dropoffPoint: r.dropoff_point,
     contactName: r.contact_name,
     contactPhone: r.contact_phone,
     notes: r.notes,

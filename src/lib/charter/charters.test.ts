@@ -48,7 +48,7 @@ describe("parseCharterBook", () => {
   it("normalizes the phone and needs the terms accepted", () => {
     expect(parseCharterBook({ pickupPoint: "Jeje Ojota terminal", contactName: "Chika Obi", contactPhone: "0803 123 4567", agree: "on" })).toEqual({
       ok: true,
-      value: { pickupPoint: "Jeje Ojota terminal", contactName: "Chika Obi", contactPhone: "+2348031234567", notes: null },
+      value: { pickupPoint: "Jeje Ojota terminal", dropoffPoint: null, contactName: "Chika Obi", contactPhone: "+2348031234567", notes: null },
     });
     const r = parseCharterBook({ pickupPoint: "x", contactName: "", contactPhone: "123" });
     expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["agree", "contactName", "contactPhone", "pickupPoint"]);
@@ -59,5 +59,19 @@ describe("charterErrorMessage", () => {
   it("explains database refusals", () => {
     expect(charterErrorMessage("NO_VEHICLE")).toMatch(/already hired/);
     expect(charterErrorMessage(undefined)).toMatch(/couldn't book/);
+  });
+});
+
+describe("door-to-door", () => {
+  it("is a Prestige option carried in the quote", () => {
+    const r = parseCharterQuote({ ...base, type: "prestige", pax: "6", d2d: "1" }, NOW);
+    expect(r.ok && r.value.doorToDoor).toBe(true);
+    if (r.ok) expect(charterQuoteParams(r.value).get("d2d")).toBe("1");
+    const bad = parseCharterQuote({ ...base, d2d: "1" }, NOW);
+    expect(!bad.ok && bad.errors.d2d).toMatch(/Prestige/);
+  });
+  it("needs a drop-off address", () => {
+    const r = parseCharterBook({ pickupPoint: "12 Aso Drive", contactName: "Kemi", contactPhone: "08031234567", agree: "on" }, { doorToDoor: true });
+    expect(!r.ok && r.errors.dropoffPoint).toMatch(/drop you off/);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   generateCollectionCode,
   generateCharterCode,
+  generateConciergeCode,
   generateParcelCode,
   isCharterCode,
   normalizeCharterCode,
@@ -128,5 +129,12 @@ describe("charter codes", () => {
     expect(normalizeCharterCode("4KQ9TX")).toBe("CH-4KQ9TX");
     expect(normalizeCharterCode("CHABCD")).toBe("CH-CHABCD");
     expect(normalizeCharterCode("JX-4KQ9TX")).toBeNull();
+  });
+});
+
+describe("concierge codes", () => {
+  it("are CC- codes that count as payment references", () => {
+    expect(isPaymentReference(generateConciergeCode())).toBe(true);
+    expect(isPaymentReference("CC-0000OO")).toBe(false);
   });
 });

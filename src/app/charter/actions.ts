@@ -6,6 +6,7 @@ import type { CompletePaymentResult } from "@/app/book/actions";
 import { getPassengerSession, requirePassenger, siteOrigin } from "@/lib/auth/passenger";
 import { charterErrorMessage, charterQuoteParams, parseCharterBook, parseCharterQuote } from "@/lib/charter/charters";
 import { getCharter } from "@/lib/charter/data";
+import { getActiveConcierge } from "@/lib/prestige/concierge";
 import { generateCharterCode, normalizeCharterCode } from "@/lib/codes";
 import { sendCharterEmail } from "@/lib/email/charter-emails";
 import { parsePaymentSuccess, verifyPayment } from "@/lib/payments/verify";
@@ -28,13 +29,21 @@ export async function bookCharter(_prev: BookCharterState, formData: FormData): 
   const quote = parseCharterQuote(values);
   const profile = await requirePassenger(quote.ok ? `/charter/book?${charterQuoteParams(quote.value)}` : "/charter");
   if (!quote.ok) return { error: Object.values(quote.errors)[0] ?? "Check the trip details.", values };
-  const book = parseCharterBook(values);
+  const book = parseCharterBook(values, { doorToDoor: quote.value.doorToDoor });
   if (!book.ok) return { fieldErrors: book.errors, values };
 
   const q = quote.value;
   const route = (await getRoutes()).find((r) => r.origin === q.from && r.destination === q.to);
   if (!route) return { error: charterErrorMessage("ROUTE_NOT_FOUND"), values };
-  const price = calculateCharterPrice({ vehicleTypeSlug: q.vehicleTypeSlug, distanceKm: route.distanceKm, returnTrip: q.returnTrip, nights: q.nights });
+  const concierge = q.vehicleTypeSlug === "prestige" && Boolean(await getActiveConcierge(profile.userId));
+  const price = calculateCharterPrice({
+    vehicleTypeSlug: q.vehicleTypeSlug,
+    distanceKm: route.distanceKm,
+    returnTrip: q.returnTrip,
+    nights: q.nights,
+    doorToDoor: q.doorToDoor,
+    concierge,
+  });
 
   let admin;
   try {
@@ -60,10 +69,12 @@ export async function bookCharter(_prev: BookCharterState, formData: FormData): 
       p_contact_phone: book.value.contactPhone,
       p_notes: book.value.notes,
       p_price_ngn: price.totalNgn,
+      p_door_to_door: q.doorToDoor,
+      p_dropoff_point: book.value.dropoffPoint,
     });
     if (!error) redirect(`/charter/${code}/pay`);
     if (error.code === "23505") continue; // code clash: try a fresh one
-    if (!/NO_VEHICLE|BAD_DATE|BAD_RETURN|TOO_MANY_PASSENGERS|TOO_MANY_PENDING|ROUTE_NOT_FOUND|NOT_CHARTERABLE|PROFILE_INCOMPLETE/.test(error.message)) {
+    if (!/NO_VEHICLE|DOOR_TO_DOOR_PRESTIGE_ONLY|DROPOFF_REQUIRED|BAD_DATE|BAD_RETURN|TOO_MANY_PASSENGERS|TOO_MANY_PENDING|ROUTE_NOT_FOUND|NOT_CHARTERABLE|PROFILE_INCOMPLETE/.test(error.message)) {
       console.error("create_charter failed:", error.code, error.message);
     }
     return { error: charterErrorMessage(error.message), values };

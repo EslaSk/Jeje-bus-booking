@@ -40,7 +40,7 @@ export const getRoutes = cache(async (): Promise<RouteSummary[]> => {
 export const getVehicleTypes = cache(async (): Promise<VehicleTypeSummary[]> => {
   const { data, error } = await createPublicClient()
     .from("vehicle_types")
-    .select("slug, name, seat_count, description, amenities")
+    .select("slug, name, seat_count, description, amenities, charter_only")
     .order("seat_count");
   if (error) throw new DataError("vehicle types", error);
   return data.map((v) => ({
@@ -49,8 +49,14 @@ export const getVehicleTypes = cache(async (): Promise<VehicleTypeSummary[]> => 
     seatCount: v.seat_count,
     description: v.description,
     amenities: v.amenities ?? [],
+    charterOnly: Boolean(v.charter_only),
   }));
 });
+
+/** The vehicle types that run the timetable (seat search, home page). */
+export async function getScheduledVehicleTypes(): Promise<VehicleTypeSummary[]> {
+  return (await getVehicleTypes()).filter((t) => !t.charterOnly);
+}
 
 export type RoutePair = { origin: string; destination: string };
 

@@ -39,8 +39,10 @@ export type CharterQuote = {
   returnAt: string | null;
   nights: number;
   passengers: number;
+  /** Prestige only: pickup and drop-off at addresses. */
+  doorToDoor: boolean;
 };
-export type CharterQuoteField = "from" | "to" | "type" | "date" | "time" | "back" | "backTime" | "pax";
+export type CharterQuoteField = "from" | "to" | "type" | "date" | "time" | "back" | "backTime" | "pax" | "d2d";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -60,12 +62,14 @@ export function parseCharterQuote(
   const back = s("back");
   const backTime = s("backTime");
   const paxRaw = s("pax");
+  const doorToDoor = s("d2d") === "1";
   const touched = Boolean(from || to || type || date || paxRaw);
 
   if (!from) errors.from = "Choose where you're leaving from.";
   if (!to) errors.to = "Choose where you're going.";
   else if (to.toLowerCase() === from.toLowerCase()) errors.to = "Choose a different city.";
   if (!CHARTERABLE.includes(type)) errors.type = "Choose a vehicle.";
+  else if (doorToDoor && type !== "prestige") errors.d2d = "Door-to-door is part of Jeje Prestige.";
 
   const today = lagosDateString(now);
   let pickupAt: string | null = null;
@@ -113,6 +117,7 @@ export function parseCharterQuote(
       returnAt,
       nights,
       passengers,
+      doorToDoor,
     },
   };
 }
@@ -120,6 +125,7 @@ export function parseCharterQuote(
 /** The quote as URL parameters (for links between the quote and booking pages). */
 export function charterQuoteParams(q: CharterQuote): URLSearchParams {
   const p = new URLSearchParams({ from: q.from, to: q.to, type: q.vehicleTypeSlug, date: q.date, time: q.time, pax: String(q.passengers), trip: q.returnTrip ? "return" : "oneway" });
+  if (q.doorToDoor) p.set("d2d", "1");
   if (q.returnTrip && q.returnDate && q.returnTime) {
     p.set("back", q.returnDate);
     p.set("backTime", q.returnTime);
@@ -127,23 +133,25 @@ export function charterQuoteParams(q: CharterQuote): URLSearchParams {
   return p;
 }
 
-export type CharterBookField = "pickupPoint" | "contactName" | "contactPhone" | "notes" | "agree";
-export type CharterBookInput = { pickupPoint: string; contactName: string; contactPhone: string; notes: string | null };
+export type CharterBookField = "pickupPoint" | "dropoffPoint" | "contactName" | "contactPhone" | "notes" | "agree";
+export type CharterBookInput = { pickupPoint: string; dropoffPoint: string | null; contactName: string; contactPhone: string; notes: string | null };
 
-export function parseCharterBook(input: Record<string, unknown>): { ok: true; value: CharterBookInput } | { ok: false; errors: Partial<Record<CharterBookField, string>> } {
+export function parseCharterBook(input: Record<string, unknown>, { doorToDoor = false }: { doorToDoor?: boolean } = {}): { ok: true; value: CharterBookInput } | { ok: false; errors: Partial<Record<CharterBookField, string>> } {
   const errors: Partial<Record<CharterBookField, string>> = {};
   const t = (k: string) => String(input[k] ?? "").trim().replace(/[ \t]+/g, " ");
   const pickupPoint = t("pickupPoint");
   const contactName = t("contactName");
   const contactPhone = normalizeNigerianPhone(t("contactPhone"));
   const notes = t("notes");
+  const dropoffPoint = t("dropoffPoint");
   if (pickupPoint.length < 3 || pickupPoint.length > 200) errors.pickupPoint = "Where should the driver pick you up?";
+  if (doorToDoor && (dropoffPoint.length < 3 || dropoffPoint.length > 200)) errors.dropoffPoint = "Where should the driver drop you off?";
   if (contactName.length < 2 || contactName.length > 120) errors.contactName = "Enter the name of the person the driver should call.";
   if (!contactPhone) errors.contactPhone = "Enter a Nigerian mobile number.";
   if (notes.length > 500) errors.notes = "Keep notes under 500 characters.";
   if (input.agree !== "on" && input.agree !== "true") errors.agree = "Please accept the charter terms.";
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { pickupPoint, contactName, contactPhone: contactPhone!, notes: notes || null } };
+  return { ok: true, value: { pickupPoint, dropoffPoint: doorToDoor ? dropoffPoint : null, contactName, contactPhone: contactPhone!, notes: notes || null } };
 }
 
 export const CHARTER_TERMS = [
@@ -160,6 +168,8 @@ export function charterErrorMessage(message: string | undefined): string {
   if (m.includes("TOO_MANY_PASSENGERS")) return "That vehicle doesn't have enough seats. Choose a bigger one.";
   if (m.includes("TOO_MANY_PENDING")) return "You have 2 unpaid charters. Pay for or let one expire first.";
   if (m.includes("ROUTE_NOT_FOUND")) return "We don't run this route yet.";
+  if (m.includes("DOOR_TO_DOOR_PRESTIGE_ONLY")) return "Door-to-door is part of Jeje Prestige.";
+  if (m.includes("DROPOFF_REQUIRED")) return "Add the drop-off address.";
   if (m.includes("NOT_CHARTERABLE")) return "That vehicle can't be hired.";
   if (m.includes("PROFILE_INCOMPLETE")) return "Finish your profile before hiring a vehicle.";
   return "We couldn't book this charter. Please try again.";

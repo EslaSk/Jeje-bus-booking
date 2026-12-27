@@ -3,7 +3,7 @@ import Image from "next/image";
 import { SnowflakeIcon, SparkIcon } from "@/components/icons";
 import { VehicleGlyph } from "@/components/vehicle-glyph";
 import { RideChoiceButton } from "./ride-choice-button";
-import { getVehicleTypes } from "@/lib/trips";
+import { getScheduledVehicleTypes } from "@/lib/trips";
 import { vehiclePhoto } from "@/lib/vehicle-photos";
 
 /**
@@ -12,7 +12,7 @@ import { vehiclePhoto } from "@/lib/vehicle-photos";
  */
 export async function RideTypes() {
   await io();
-  const types = await getVehicleTypes();
+  const types = await getScheduledVehicleTypes();
   return (
     <ul className="grid gap-3 md:grid-cols-3">
       {types.map((t) => {

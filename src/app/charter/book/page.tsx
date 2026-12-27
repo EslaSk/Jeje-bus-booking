@@ -11,6 +11,7 @@ import { formatNaira } from "@/lib/money";
 import { calculateCharterPrice } from "@/lib/pricing";
 import { formatLongDate, formatTime } from "@/lib/time";
 import { getRoutes, getVehicleTypes } from "@/lib/trips";
+import { getActiveConcierge } from "@/lib/prestige/concierge";
 
 export const metadata: Metadata = { title: "Hire a vehicle", robots: { index: false } };
 
@@ -47,7 +48,8 @@ async function BookView({ searchParams }: { searchParams: Promise<Record<string,
   }
 
   const q = quote.value;
-  const price = calculateCharterPrice({ vehicleTypeSlug: q.vehicleTypeSlug, distanceKm: route.distanceKm, returnTrip: q.returnTrip, nights: q.nights });
+  const concierge = q.vehicleTypeSlug === "prestige" && Boolean(await getActiveConcierge(profile.userId));
+  const price = calculateCharterPrice({ vehicleTypeSlug: q.vehicleTypeSlug, distanceKm: route.distanceKm, returnTrip: q.returnTrip, nights: q.nights, doorToDoor: q.doorToDoor, concierge });
   const params = charterQuoteParams(q);
 
   return (
@@ -60,7 +62,8 @@ async function BookView({ searchParams }: { searchParams: Promise<Record<string,
         <section className="card p-5 sm:p-6" aria-label="Pickup and contact">
           <CharterBookForm
             hidden={Object.fromEntries(params)}
-            defaults={{ pickupPoint: route.originTerminal, contactName: profile.fullName, contactPhone: profile.phone }}
+            defaults={{ pickupPoint: q.doorToDoor ? "" : route.originTerminal, contactName: profile.fullName, contactPhone: profile.phone }}
+            doorToDoor={q.doorToDoor}
             totalLabel={formatNaira(price.totalNgn)}
           />
         </section>
@@ -83,6 +86,16 @@ async function BookView({ searchParams }: { searchParams: Promise<Record<string,
             </p>
           </div>
           <CharterPriceBreakdown price={price} distanceKm={route.distanceKm} />
+          {q.vehicleTypeSlug === "prestige" && (
+            <Link
+              href={`/charter/book?${charterQuoteParams({ ...q, doorToDoor: !q.doorToDoor })}`}
+              className="block text-sm text-accent underline-offset-4 hover:underline"
+              data-testid="toggle-d2d"
+            >
+              {q.doorToDoor ? "Use a Jeje lounge or terminal instead" : "Add door-to-door pickup and drop-off"}
+            </Link>
+          )}
+          {concierge && <p className="text-xs text-accent">Jeje Concierge member: 10% off applied.</p>}
         </aside>
       </div>
     </div>

@@ -104,6 +104,8 @@ describe("calculateCharterPrice", () => {
       returnNgn: 0,
       nights: 0,
       waitingNgn: 0,
+      doorToDoorNgn: 0,
+      discountNgn: 0,
       totalNgn: 684_000,
     });
   });
@@ -127,5 +129,22 @@ describe("calculateCharterPrice", () => {
     expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 0 })).toThrow(RangeError);
     expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 100, nights: 1 })).toThrow(RangeError);
     expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 100, returnTrip: true, nights: 8 })).toThrow(RangeError);
+  });
+});
+
+describe("Prestige charter prices", () => {
+  it("is about ₦350k Abuja to Lagos and ₦150k Lagos to Ibadan", () => {
+    expect(calculateCharterPrice({ vehicleTypeSlug: "prestige", distanceKm: 760 }).totalNgn).toBe(348_200);
+    expect(calculateCharterPrice({ vehicleTypeSlug: "prestige", distanceKm: 130 }).totalNgn).toBe(150_000);
+  });
+  it("adds door-to-door per leg, and only for Prestige", () => {
+    const p = calculateCharterPrice({ vehicleTypeSlug: "prestige", distanceKm: 130, returnTrip: true, nights: 1, doorToDoor: true });
+    expect(p.doorToDoorNgn).toBe(30_000);
+    expect(p.totalNgn).toBe(150_000 + 135_000 + 60_000 + 30_000);
+    expect(() => calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 130, doorToDoor: true })).toThrow(RangeError);
+  });
+  it("gives Concierge members 10% off Prestige only", () => {
+    expect(calculateCharterPrice({ vehicleTypeSlug: "prestige", distanceKm: 760, concierge: true })).toMatchObject({ discountNgn: 34_800, totalNgn: 313_400 });
+    expect(calculateCharterPrice({ vehicleTypeSlug: "minibus", distanceKm: 760, concierge: true }).discountNgn).toBe(0);
   });
 });

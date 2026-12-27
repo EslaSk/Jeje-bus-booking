@@ -86,6 +86,7 @@ function CharterList({
                 </p>
                 <p className="text-xs text-mist-400">
                   Pickup {formatShortDate(c.pickupAt)} {formatTime(c.pickupAt)} at {c.pickupPoint}
+                  {c.doorToDoor ? ` · door-to-door, drop-off at ${c.dropoffPoint}` : ""}
                   {c.returnAt ? ` · return ${formatShortDate(c.returnAt)} ${formatTime(c.returnAt)}` : ""}
                 </p>
                 <p className="text-xs text-mist-400">

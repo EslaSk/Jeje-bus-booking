@@ -4,7 +4,7 @@ import { AlertIcon, ArrowRightIcon, SwapIcon } from "@/components/icons";
 import { formatNaira } from "@/lib/money";
 import { dateStripStart, MAX_DAYS_AHEAD, parseSearchParams, searchHref, type ParsedSearch } from "@/lib/search";
 import { addDays, daysBetween, formatLongDate, formatShortDate, lagosDateString } from "@/lib/time";
-import { getRoutes, getRoutesByVehicleType, getTripDays, getVehicleTypes, searchTrips } from "@/lib/trips";
+import { getRoutes, getRoutesByVehicleType, getScheduledVehicleTypes, getTripDays, searchTrips } from "@/lib/trips";
 import type { RouteSummary } from "@/lib/types";
 import { DateStrip } from "./date-strip";
 import { SearchForm } from "./search-form";
@@ -26,7 +26,7 @@ export async function SearchResults({
   const today = lagosDateString();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
   const parsed = parseSearchParams(raw, today);
-  const [routes, vehicleTypes, locale] = await Promise.all([getRoutes(), getVehicleTypes(), getLocale()]);
+  const [routes, vehicleTypes, locale] = await Promise.all([getRoutes(), getScheduledVehicleTypes(), getLocale()]);
 
   const form = (
     <div className="card p-3">

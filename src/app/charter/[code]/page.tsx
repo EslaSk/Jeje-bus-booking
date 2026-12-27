@@ -94,6 +94,12 @@ async function CharterView({ params }: { params: Promise<{ code: string }> }) {
             </dd>
             <dt className="text-mist-400">From</dt>
             <dd>{c.pickupPoint}</dd>
+            {c.dropoffPoint && (
+              <>
+                <dt className="text-mist-400">Drop-off</dt>
+                <dd>{c.dropoffPoint} (door-to-door)</dd>
+              </>
+            )}
             {c.returnAt && (
               <>
                 <dt className="text-mist-400">Return pickup</dt>

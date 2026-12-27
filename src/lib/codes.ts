@@ -100,9 +100,22 @@ export function normalizeCharterCode(input: string): string | null {
   return isCharterCode(code) ? code : null;
 }
 
-/** What a payment can be for: a seat booking, a parcel, or a charter. */
+// --- Jeje Concierge membership codes (CC-4KQ9TX) ------------------------------------
+
+export const CONCIERGE_PREFIX = "CC-";
+const CONCIERGE_PATTERN = /^CC-[A-HJ-NP-Z2-9]{6}$/;
+
+export function generateConciergeCode(random: RandomSource = cryptoRandom): string {
+  return CONCIERGE_PREFIX + randomCode(random);
+}
+
+export function isConciergeCode(value: string): boolean {
+  return CONCIERGE_PATTERN.test(value);
+}
+
+/** What a payment can be for: a seat booking, a parcel, a charter, or a Concierge membership. */
 export function isPaymentReference(value: string): boolean {
-  return isReferenceCode(value) || isParcelCode(value) || isCharterCode(value);
+  return isReferenceCode(value) || isParcelCode(value) || isCharterCode(value) || isConciergeCode(value);
 }
 
 /** Four digits the receiver gives at the counter to collect a parcel. */
