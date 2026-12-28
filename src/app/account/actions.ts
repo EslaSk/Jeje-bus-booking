@@ -15,6 +15,7 @@ import { quoteRefund } from "@/lib/refunds";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isUuid } from "@/lib/trips";
+import { TERMS_VERSION } from "@/lib/legal";
 
 /**
  * Passenger account actions. Each one works with the passenger's own session,
@@ -78,7 +79,7 @@ export async function registerPassenger(_prev: AuthFormState, formData: FormData
   if (!isValidEmail(email)) fieldErrors.email = "Enter a valid email address, for example ada@example.com.";
   if (password.length < MIN_PASSWORD) fieldErrors.password = `Use at least ${MIN_PASSWORD} characters.`;
   else if (password.length > 72) fieldErrors.password = "Use 72 characters or fewer.";
-  if (!agreed) fieldErrors.agree = "Please agree to continue.";
+  if (!agreed) fieldErrors.agree = "Please read and agree to the Terms and Privacy Policy to create an account.";
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
   const supabase = await createClient();
@@ -88,7 +89,7 @@ export async function registerPassenger(_prev: AuthFormState, formData: FormData
     password,
     options: {
       // The friend's referral code rides along until the profile is saved.
-      data: { full_name: name.ok ? name.value : "", ...(referralCode ? { referral_code: referralCode } : {}) },
+      data: { full_name: name.ok ? name.value : "", terms_version: TERMS_VERSION, ...(referralCode ? { referral_code: referralCode } : {}) },
       // After the email link: finish the profile, then carry on where they were.
       emailRedirectTo: `${origin}${withNext(AUTH_CALLBACK, withNext(PROFILE, next))}`,
     },
@@ -105,11 +106,12 @@ export async function registerPassenger(_prev: AuthFormState, formData: FormData
     return { error: "We couldn't create your account just now. Please try again.", values };
   }
 
-  // Email confirmation off: signed in straight away.
-  if (data.session) redirect(withNext(PROFILE, next));
-  return {
-    done: `We sent a confirmation link to ${email}. Open it on this device to finish creating your account.`,
-  };
+  // Registration done: show it, then ask them to sign in. With email confirmation on, they confirm first.
+  if (data.session) {
+    await supabase.auth.signOut();
+    redirect(withNext(SIGN_IN, next, { notice: "registered" }));
+  }
+  redirect(withNext(SIGN_IN, next, { notice: "registered-confirm" }));
 }
 
 export async function signOutPassenger(): Promise<void> {
@@ -180,11 +182,21 @@ export async function saveProfile(_prev: AuthFormState, formData: FormData): Pro
   // Never echo the identity number back into the page.
   const values = { fullName: input.fullName, phone: input.phone, nationality: input.nationality, passportCountry: input.passportCountry, referralCode: rawReferral };
   const firstTime = session.status === "no-profile";
+  // Everyone agrees to the terms before their profile exists: at registration, or here after Google sign-in.
+  const agreedTerms = firstTime && (session.termsVersion === TERMS_VERSION || formData.get("agreeTerms") === "on");
   const checked = validateProfile(input, { identity: firstTime });
   const referralCode = firstTime && rawReferral ? normalizeReferralCode(rawReferral) : null;
   const referralError = firstTime && rawReferral && !referralCode ? referralErrorMessage("UNKNOWN_CODE") : undefined;
-  if (!checked.ok || referralError) {
-    return { fieldErrors: { ...(checked.ok ? {} : (checked.errors as Record<string, string>)), ...(referralError ? { referralCode: referralError } : {}) }, values };
+  const termsError = firstTime && !agreedTerms ? "Please agree to the Terms and Privacy Policy to continue." : undefined;
+  if (!checked.ok || referralError || termsError) {
+    return {
+      fieldErrors: {
+        ...(checked.ok ? {} : (checked.errors as Record<string, string>)),
+        ...(referralError ? { referralCode: referralError } : {}),
+        ...(termsError ? { agreeTerms: termsError } : {}),
+      },
+      values,
+    };
   }
   const p = checked.value;
 
@@ -204,6 +216,8 @@ export async function saveProfile(_prev: AuthFormState, formData: FormData): Pro
       id_type: p.idType,
       id_number: p.idNumber,
       passport_country: p.passportCountry,
+      terms_version: TERMS_VERSION,
+      terms_accepted_at: new Date().toISOString(),
     });
     if (error) {
       if (error.code === "23505") {

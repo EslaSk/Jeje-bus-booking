@@ -6,6 +6,7 @@ import { ProfileForm } from "@/components/auth/profile-form";
 import { getPassengerSession } from "@/lib/auth/passenger";
 import { PROFILE, safeNext, SIGN_IN, withNext } from "@/lib/auth/paths";
 import { maskId } from "@/lib/identity";
+import { TERMS_VERSION } from "@/lib/legal";
 import { normalizeReferralCode } from "@/lib/referral";
 
 export const metadata: Metadata = { title: "Your details", robots: { index: false } };
@@ -38,6 +39,7 @@ async function ProfileBody({ searchParams }: { searchParams: Promise<Record<stri
         <ProfileForm
           mode="create"
           next={next}
+          askTerms={session.termsVersion !== TERMS_VERSION}
           initial={{
             fullName: session.suggestedName,
             referralCode: normalizeReferralCode(params.ref) ?? normalizeReferralCode(session.suggestedReferral) ?? "",

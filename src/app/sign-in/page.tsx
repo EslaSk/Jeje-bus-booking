@@ -12,6 +12,8 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false } }
 const NOTICES: Record<string, string> = {
   "link-expired": "That link has expired or was already used. Sign in, or ask for a new link.",
   booking: "Sign in or create a free account to book. Your seats stay selected.",
+  registered: "Registration successful. Sign in with your email and password to continue.",
+  "registered-confirm": "Registration successful. We sent a confirmation link to your email: open it, then sign in here.",
 };
 
 export default function SignInPage(props: PageProps<"/sign-in">) {
@@ -47,8 +49,12 @@ async function SignInBody({ searchParams }: { searchParams: Promise<Record<strin
         </>
       }
     >
-      {notice && !booking && (
-        <p role="status" className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-mist-300">
+      {notice && (!booking || params.notice !== "link-expired") && (
+        <p
+          role="status"
+          data-testid="sign-in-notice"
+          className={`mb-4 rounded-2xl border px-4 py-3 text-sm ${String(params.notice).startsWith("registered") ? "border-accent/40 bg-accent/10 text-mist-100" : "border-white/10 bg-white/[0.03] text-mist-300"}`}
+        >
           {notice}
         </p>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   registerPassenger,
   requestPasswordReset,
@@ -10,7 +10,8 @@ import {
   type AuthFormState,
 } from "@/app/account/actions";
 import { CheckIcon } from "@/components/icons";
-import { CheckboxField, FormError, SubmitButton, TextField } from "@/components/operator/fields";
+import { TermsDialog } from "@/components/legal/terms-dialog";
+import { FormError, SubmitButton, TextField } from "@/components/operator/fields";
 import { createClient } from "@/lib/supabase/client";
 import { AUTH_CALLBACK, withNext } from "@/lib/auth/paths";
 
@@ -55,10 +56,31 @@ export function SignInForm({ next }: { next?: string }) {
 export function RegisterForm({ next, referralCode }: { next?: string; referralCode?: string }) {
   const [state, action] = useActionState<AuthFormState, FormData>(registerPassenger, {});
   const formId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | undefined>();
   const e = state.fieldErrors ?? {};
+
+  // The server answered with something to fix: close the pop-up so the message shows.
+  useEffect(() => {
+    if (state.fieldErrors || state.error) dialogRef.current?.close();
+  }, [state]);
+
   if (state.done) return <Done message={state.done} />;
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form
+      action={action}
+      noValidate
+      className="space-y-4"
+      data-testid="register-form"
+      onSubmit={(ev) => {
+        // From the pop-up: only go ahead once the box is ticked (the server checks again).
+        if (dialogRef.current?.open && !agreed) {
+          ev.preventDefault();
+          setAgreeError("Tick the box to agree before creating your account.");
+        }
+      }}
+    >
       <FormError message={state.error} />
       {next && <input type="hidden" name="next" value={next} />}
       {referralCode && <input type="hidden" name="ref" value={referralCode} />}
@@ -75,18 +97,50 @@ export function RegisterForm({ next, referralCode }: { next?: string; referralCo
           hint="At least 8 characters."
         />
       </div>
-      <CheckboxField
-        formId={formId}
-        name="agree"
-        label="I agree that Jeje keeps my details to manage my bookings."
-        error={e.agree}
-      />
-      <SubmitButton pendingText="Creating account…" className="btn-primary w-full">
+      {e.agree && !e.fullName && !e.email && !e.password && <p className="text-sm text-danger">{e.agree}</p>}
+      <button
+        type="button"
+        className="btn-primary w-full"
+        onClick={(ev) => {
+          const form = ev.currentTarget.form!;
+          const data = new FormData(form);
+          const looksComplete =
+            String(data.get("fullName") ?? "").trim().length >= 2 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(data.get("email") ?? "").trim()) && String(data.get("password") ?? "").length >= 8;
+          // Details missing or wrong: let the server say exactly what. Otherwise show the terms.
+          if (!looksComplete) form.requestSubmit();
+          else {
+            setAgreeError(undefined);
+            dialogRef.current?.showModal();
+          }
+        }}
+      >
         Create account
-      </SubmitButton>
+      </button>
       <p className="text-center text-xs text-mist-500">
-        Next we&apos;ll ask for your phone number and your NIN (or passport number if you aren&apos;t Nigerian).
+        You&apos;ll be asked to agree to our{" "}
+        <Link href="/terms" className="underline-offset-4 hover:underline" target="_blank">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline-offset-4 hover:underline" target="_blank">
+          Privacy Policy
+        </Link>
+        . Next we&apos;ll ask for your phone number and your NIN (or passport number if you aren&apos;t Nigerian).
       </p>
+      <TermsDialog
+        ref={dialogRef}
+        agreed={agreed}
+        onAgreedChange={(v) => {
+          setAgreed(v);
+          if (v) setAgreeError(undefined);
+        }}
+        error={agreeError ?? e.agree}
+        submitLabel={
+          <SubmitButton pendingText="Creating account…" className="btn-primary text-sm">
+            I agree, create account
+          </SubmitButton>
+        }
+      />
     </form>
   );
 }

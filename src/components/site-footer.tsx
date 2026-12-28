@@ -16,6 +16,14 @@ export function SiteFooter() {
               <T k="footer.help" />
             </Link>
             {" · "}
+            <Link href="/terms" className={LINK}>
+              Terms
+            </Link>
+            {" · "}
+            <Link href="/privacy" className={LINK}>
+              Privacy
+            </Link>
+            {" · "}
             <Link href="/about" className={LINK}>
               About
             </Link>

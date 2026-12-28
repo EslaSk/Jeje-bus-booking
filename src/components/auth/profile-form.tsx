@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { saveProfile, type AuthFormState } from "@/app/account/actions";
 import { FormError, SubmitButton, TextField } from "@/components/operator/fields";
@@ -12,9 +13,11 @@ type Props = {
   initial: { fullName: string; phone?: string; referralCode?: string };
   /** Edit mode: what is on file, already masked. */
   identityOnFile?: string;
+  /** Signed up with Google: they haven't agreed to the terms yet. */
+  askTerms?: boolean;
 };
 
-export function ProfileForm({ next, mode, initial, identityOnFile }: Props) {
+export function ProfileForm({ next, mode, initial, identityOnFile, askTerms = false }: Props) {
   const [state, action] = useActionState<AuthFormState, FormData>(saveProfile, {});
   const formId = useId();
   const e = state.fieldErrors ?? {};
@@ -122,6 +125,26 @@ export function ProfileForm({ next, mode, initial, identityOnFile }: Props) {
           <p className="text-xs tracking-wider text-mist-500 uppercase">Identity on file</p>
           <p className="mt-1 font-mono text-mist-200">{identityOnFile}</p>
           <p className="mt-1 text-xs text-mist-500">To change it, contact Jeje support.</p>
+        </div>
+      )}
+
+      {askTerms && (
+        <div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 px-4 py-3 text-sm">
+            <input type="checkbox" name="agreeTerms" className="mt-0.5 size-4 accent-accent" aria-invalid={e.agreeTerms ? true : undefined} />
+            <span>
+              I have read and agree to the{" "}
+              <Link href="/terms" target="_blank" className="text-accent underline-offset-4 hover:underline">
+                Terms and Conditions
+              </Link>{" "}
+              and the{" "}
+              <Link href="/privacy" target="_blank" className="text-accent underline-offset-4 hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+          {e.agreeTerms && <p className="mt-1.5 text-sm text-danger">{e.agreeTerms}</p>}
         </div>
       )}
 

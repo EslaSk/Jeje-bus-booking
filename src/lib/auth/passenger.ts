@@ -21,7 +21,7 @@ export type PassengerProfile = {
 
 export type PassengerSession =
   | { status: "signed-out" }
-  | { status: "no-profile"; userId: string; email: string; suggestedName: string; suggestedReferral: string }
+  | { status: "no-profile"; userId: string; email: string; suggestedName: string; suggestedReferral: string; termsVersion: string | null }
   | { status: "passenger"; profile: PassengerProfile };
 
 type PassengerRow = {
@@ -60,7 +60,8 @@ export const getPassengerSession = cache(async (): Promise<PassengerSession> => 
     const meta = user.user_metadata ?? {};
     const suggestedName = String(meta.full_name ?? meta.name ?? "").slice(0, 120);
     const suggestedReferral = typeof meta.referral_code === "string" ? meta.referral_code.slice(0, 6) : "";
-    return { status: "no-profile", userId: user.id, email, suggestedName, suggestedReferral };
+    const termsVersion = typeof meta.terms_version === "string" ? meta.terms_version : null;
+    return { status: "no-profile", userId: user.id, email, suggestedName, suggestedReferral, termsVersion };
   }
   return {
     status: "passenger",
