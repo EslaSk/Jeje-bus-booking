@@ -220,7 +220,7 @@ How it is built, so Paystack can replace the mock later:
 
 ## Operator console
 
-Sign in at `/operator/login` (there is also a link in the footer). With the seed
+Sign in at `/operator/login`. The console is not linked from the public site; go to the address directly. With the seed
 data, use `operator@jeje.test` / `jeje-demo-operator`.
 
 - **Dashboard**: today's revenue, seats sold, departures, and live holds, plus

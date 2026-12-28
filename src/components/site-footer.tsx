@@ -43,10 +43,6 @@ export function SiteFooter() {
             <Link href="/express/track" className={LINK}>
               <T k="footer.track" />
             </Link>
-            {" · "}
-            <Link href="/operator" className={LINK}>
-              <T k="footer.operator" />
-            </Link>
           </p>
           <Suspense fallback={<span className="h-9" aria-hidden="true" />}>
             <LanguageSwitcher />
