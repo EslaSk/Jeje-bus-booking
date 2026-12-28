@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SprinterLayout } from "@/components/prestige/sprinter-layout";
@@ -16,13 +17,28 @@ export const metadata: Metadata = {
 export default function PrestigePage() {
   return (
     <main id="main" className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-14">
-      <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center" aria-labelledby="prestige-title">
+      <section
+        className="relative isolate grid gap-8 overflow-hidden rounded-3xl border border-accent/20 px-5 py-10 sm:px-10 sm:py-14 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center"
+        aria-labelledby="prestige-title"
+      >
+        <Image
+          src="/images/prestige-van.jpg"
+          alt="A dark grey Mercedes-Benz van with tinted windows"
+          fill
+          priority
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          className="-z-20 object-cover object-[50%_60%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(6_11_23/0.92)_0%,rgb(6_11_23/0.78)_45%,rgb(6_11_23/0.55)_100%)] max-lg:bg-[linear-gradient(180deg,rgb(6_11_23/0.7)_0%,rgb(6_11_23/0.9)_60%,rgb(6_11_23/0.96)_100%)]"
+        />
         <div className="space-y-4">
           <p className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">Jeje Prestige</p>
           <h1 id="prestige-title" className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             The whole Sprinter. Just your people.
           </h1>
-          <p className="max-w-xl text-mist-300">
+          <p className="max-w-xl text-mist-200">
             A Mercedes-Benz Sprinter with nine leather recliners, hired as a whole bus with a senior Jeje driver and a host. For executives, families,
             weddings and visitors who should arrive rested.
           </p>
