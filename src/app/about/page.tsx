@@ -223,7 +223,6 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <p className="text-center text-xs text-mist-500">Jeje is a portfolio project. Payments are simulated and no money is taken.</p>
       </div>
     </main>
   );

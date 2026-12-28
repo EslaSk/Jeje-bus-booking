@@ -7,7 +7,7 @@ export const pcm: Messages = {
   "nav.findBooking": "Find my booking",
   "nav.liveSeats": "See seat wey dey free",
 
-  "footer.tagline": "© 2026 Jeje. Na portfolio project.",
+  "footer.tagline": "© 2026 Jeje.",
   "footer.help": "Help and contact",
   "footer.hireBus": "Hire motor",
   "footer.track": "Track parcel",

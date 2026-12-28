@@ -5,7 +5,7 @@ export const en = {
   "nav.findBooking": "Find my booking",
   "nav.liveSeats": "Live seat availability",
 
-  "footer.tagline": "© 2026 Jeje. A portfolio project.",
+  "footer.tagline": "© 2026 Jeje.",
   "footer.help": "Help and contact",
   "footer.hireBus": "Hire a bus",
   "footer.track": "Track a parcel",

@@ -7,7 +7,7 @@ export const ig: Messages = {
   "nav.findBooking": "Chọta ndebanye m",
   "nav.liveSeats": "Oche dị ugbu a",
 
-  "footer.tagline": "© 2026 Jeje. Ọrụ ngosi.",
+  "footer.tagline": "© 2026 Jeje.",
   "footer.help": "Enyemaka na kpọtụrụ anyị",
   "footer.hireBus": "Gbazite ụgbọala",
   "footer.track": "Soro ngwugwu",

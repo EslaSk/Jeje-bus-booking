@@ -7,7 +7,7 @@ export const yo: Messages = {
   "nav.findBooking": "Wá ìfiṣura mi",
   "nav.liveSeats": "Ìjókòó tó ṣófo báyìí",
 
-  "footer.tagline": "© 2026 Jeje. Iṣẹ́ àfihàn.",
+  "footer.tagline": "© 2026 Jeje.",
   "footer.help": "Ìrànlọ́wọ́ àti ìbánisọ̀rọ̀",
   "footer.hireBus": "Gba ọkọ̀ ní àdáni",
   "footer.track": "Tọpinpin ẹrù",

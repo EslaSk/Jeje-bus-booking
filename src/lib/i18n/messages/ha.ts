@@ -7,7 +7,7 @@ export const ha: Messages = {
   "nav.findBooking": "Nemo ajiyata",
   "nav.liveSeats": "Kujerun da ke akwai yanzu",
 
-  "footer.tagline": "© 2026 Jeje. Aikin nuni.",
+  "footer.tagline": "© 2026 Jeje.",
   "footer.help": "Taimako da tuntuɓa",
   "footer.hireBus": "Yi hayar mota",
   "footer.track": "Bibiyar kaya",
