@@ -2,37 +2,41 @@
 
 /* -----------------------------------------------------------------------------
    Jeje design tokens
-   Dark, night-road palette with one glowing accent (mint). The accent is used
-   for primary actions and "selected by you" seats, and nothing else competes
-   with it. Amber is reserved for "held by someone else".
+   Deep navy with one warm accent (gold), for a premium feel. Gold is used for
+   primary actions, "selected by you" seats, stars and Prestige, and nothing
+   else competes with it. Orange is for warnings and time running out; a soft
+   blue marks seats held by someone else, so it never looks like "yours".
    -------------------------------------------------------------------------- */
 @theme {
-  --color-ink-950: #04060c;
-  --color-ink-900: #080b14;
-  --color-ink-850: #0c111d;
-  --color-ink-800: #111727;
-  --color-ink-700: #192136;
-  --color-ink-600: #252f4a;
-  --color-ink-500: #36415f;
+  --color-ink-950: #060b17;
+  --color-ink-900: #0a1222;
+  --color-ink-850: #0e1729;
+  --color-ink-800: #131f36;
+  --color-ink-700: #1b2a48;
+  --color-ink-600: #27385c;
+  --color-ink-500: #394d75;
 
   --color-mist-500: #6f7a96;
   --color-mist-400: #8d97b0;
   --color-mist-300: #b0b8cc;
-  --color-mist-100: #e8ecf5;
+  --color-mist-100: #f4efe4;
 
-  --color-accent: #2ef2b0;
-  --color-accent-bright: #7dffd2;
-  --color-accent-deep: #13b884;
-  --color-on-accent: #02130c;
+  --color-accent: #d6b25e;
+  --color-accent-bright: #f0d48a;
+  --color-accent-deep: #a9873a;
+  --color-on-accent: #1a1408;
 
-  --color-held: #f7b84b;
+  /* warnings and running-out timers */
+  --color-held: #ff9a4d;
+  /* seats held by another passenger */
+  --color-seat-held: #7db4ff;
   --color-danger: #ff6b81;
 
   --radius-card: 1.25rem;
 
   --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.05) inset, 0 24px 48px -28px rgb(0 0 0 / 0.9);
-  --shadow-glow: 0 0 0 1px rgb(46 242 176 / 0.45), 0 0 28px -6px rgb(46 242 176 / 0.55);
-  --shadow-glow-sm: 0 0 18px -4px rgb(46 242 176 / 0.6);
+  --shadow-glow: 0 0 0 1px rgb(214 178 94 / 0.45), 0 0 28px -6px rgb(214 178 94 / 0.55);
+  --shadow-glow-sm: 0 0 18px -4px rgb(214 178 94 / 0.6);
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -70,7 +74,7 @@
 
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, sans-serif;
+  --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -88,8 +92,8 @@
     color: var(--color-mist-100);
     font-family: var(--font-sans);
     background:
-      radial-gradient(60rem 36rem at 12% -10%, rgb(46 242 176 / 0.1), transparent 60%),
-      radial-gradient(50rem 30rem at 100% 0%, rgb(86 104 255 / 0.12), transparent 60%),
+      radial-gradient(60rem 36rem at 12% -10%, rgb(214 178 94 / 0.1), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 0%, rgb(60 90 170 / 0.16), transparent 60%),
       var(--color-ink-950);
     background-attachment: fixed;
   }
@@ -115,7 +119,7 @@
   }
 
   ::selection {
-    background: rgb(46 242 176 / 0.3);
+    background: rgb(214 178 94 / 0.3);
     color: white;
   }
 
@@ -183,8 +187,8 @@
     background 0.2s,
     color 0.2s;
   &:hover {
-    border-color: rgb(46 242 176 / 0.5);
-    background: rgb(46 242 176 / 0.06);
+    border-color: rgb(214 178 94 / 0.5);
+    background: rgb(214 178 94 / 0.06);
   }
 }
 
@@ -206,7 +210,7 @@
   &:focus {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px rgb(46 242 176 / 0.18);
+    box-shadow: 0 0 0 3px rgb(214 178 94 / 0.18);
   }
 }
 
@@ -299,7 +303,7 @@ html[data-intro="on"] #app-shell {
   stroke-width: 1.5;
 }
 .seat-shape .seat-label {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -327,13 +331,13 @@ html[data-intro="on"] #app-shell {
 .seat-shape[data-variant="selected"] .seat-label { fill: var(--color-on-accent); }
 .seat-shape[data-variant="selected"] .seat-mark { stroke: var(--color-on-accent); }
 
-/* held by someone else: amber outline */
-.seat-shape[data-variant="held"] .seat-cushion { fill: rgb(247 184 75 / 0.14); stroke: var(--color-held); }
-.seat-shape[data-variant="held"] .seat-back { fill: rgb(247 184 75 / 0.22); stroke: rgb(247 184 75 / 0.6); }
+/* held by someone else: soft blue outline */
+.seat-shape[data-variant="held"] .seat-cushion { fill: rgb(125 180 255 / 0.14); stroke: var(--color-seat-held); }
+.seat-shape[data-variant="held"] .seat-back { fill: rgb(125 180 255 / 0.22); stroke: rgb(125 180 255 / 0.6); }
 .seat-shape[data-variant="held"] .seat-head,
-.seat-shape[data-variant="held"] .seat-arm { fill: rgb(247 184 75 / 0.3); stroke: none; }
-.seat-shape[data-variant="held"] .seat-label { fill: var(--color-held); }
-.seat-shape[data-variant="held"] .seat-mark { stroke: var(--color-held); }
+.seat-shape[data-variant="held"] .seat-arm { fill: rgb(125 180 255 / 0.3); stroke: none; }
+.seat-shape[data-variant="held"] .seat-label { fill: var(--color-seat-held); }
+.seat-shape[data-variant="held"] .seat-mark { stroke: var(--color-seat-held); }
 
 /* taken: dimmed */
 .seat-shape[data-variant="taken"] .seat-cushion { fill: #121a2d; stroke: rgb(255 255 255 / 0.22); stroke-dasharray: 3 3; }
@@ -365,7 +369,7 @@ html[data-intro="on"] #app-shell {
   stroke: var(--color-accent);
 }
 .seat-button[data-state="selected"] svg {
-  filter: drop-shadow(0 0 10px rgb(46 242 176 / 0.55));
+  filter: drop-shadow(0 0 10px rgb(214 178 94 / 0.55));
   animation: seat-pop 0.34s var(--ease-out-soft);
 }
 .seat-button[data-state="held"],

@@ -6,7 +6,7 @@ export function Stars({ value, className = "text-base" }: { value: number; class
   return (
     <span role="img" aria-label={starsLabel(Math.round(value * 10) / 10)} className={`inline-flex tracking-tight ${className}`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} aria-hidden="true" className={n <= rounded ? "text-held" : "text-mist-500/40"}>
+        <span key={n} aria-hidden="true" className={n <= rounded ? "text-accent" : "text-mist-500/40"}>
           ★
         </span>
       ))}
@@ -38,7 +38,7 @@ export function SummaryCard({ summary, title = "Passenger ratings" }: { summary:
               <li key={b.stars} className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-2 text-xs">
                 <span className="text-mist-400">{b.stars} star{b.stars === 1 ? "" : "s"}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-held" style={{ width: `${b.percent}%` }} />
+                  <span className="block h-full rounded-full bg-accent" style={{ width: `${b.percent}%` }} />
                 </span>
                 <span className="text-right text-mist-300 tabular-nums">
                   {b.percent}%<span className="sr-only"> ({b.count})</span>

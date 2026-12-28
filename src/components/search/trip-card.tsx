@@ -18,7 +18,7 @@ export function TripCard({ trip, index = 0 }: { trip: TripListing; index?: numbe
       aria-labelledby={headingId}
       style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
       className={`card group relative overflow-hidden p-4 transition duration-300 motion-safe:animate-fade-up sm:p-5 ${
-        soldOut ? "opacity-60" : "hover:border-accent/35 hover:shadow-[0_24px_48px_-28px_rgb(0_0_0/0.9),0_0_0_1px_rgb(46_242_176/0.15)] motion-safe:hover:-translate-y-0.5"
+        soldOut ? "opacity-60" : "hover:border-accent/35 hover:shadow-[0_24px_48px_-28px_rgb(0_0_0/0.9),0_0_0_1px_rgb(214_178_94/0.15)] motion-safe:hover:-translate-y-0.5"
       }`}
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

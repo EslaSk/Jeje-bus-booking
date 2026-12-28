@@ -3,7 +3,7 @@ import Link from "next/link";
 export function Logo() {
   return (
     <Link href="/" className="group inline-flex items-center gap-2.5" aria-label="Jeje home">
-      <span className="relative grid size-9 place-items-center rounded-xl border border-accent/40 bg-accent/10 shadow-[0_0_20px_-6px_rgb(46_242_176/0.8)] transition-shadow group-hover:shadow-[0_0_26px_-4px_rgb(46_242_176/0.9)]">
+      <span className="relative grid size-9 place-items-center rounded-xl border border-accent/40 bg-accent/10 shadow-[0_0_20px_-6px_rgb(214_178_94/0.8)] transition-shadow group-hover:shadow-[0_0_26px_-4px_rgb(214_178_94/0.9)]">
         {/* front view of a bus */}
         <svg viewBox="0 0 24 24" className="size-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <rect x="4" y="3" width="16" height="15" rx="3.5" />

@@ -125,7 +125,7 @@ export default function AboutPage() {
                       />
                     </div>
                   ) : (
-                    <div className="grid aspect-[16/9] place-items-center bg-[radial-gradient(circle_at_30%_20%,rgb(46_242_176/0.18),transparent_60%)] text-accent" aria-hidden="true">
+                    <div className="grid aspect-[16/9] place-items-center bg-[radial-gradient(circle_at_30%_20%,rgb(214_178_94/0.18),transparent_60%)] text-accent" aria-hidden="true">
                       {s.icon}
                     </div>
                   )}
@@ -144,11 +144,11 @@ export default function AboutPage() {
 
         <section
           aria-labelledby="prestige-title"
-          className="relative overflow-hidden rounded-3xl border border-held/30 bg-[radial-gradient(circle_at_80%_0%,rgb(255_196_87/0.14),transparent_55%)] p-6 sm:p-10"
+          className="relative overflow-hidden rounded-3xl border border-accent/30 bg-[radial-gradient(circle_at_80%_0%,rgb(214_178_94/0.14),transparent_55%)] p-6 sm:p-10"
         >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center">
             <div className="space-y-4">
-              <p className="inline-flex items-center gap-2 rounded-full border border-held/40 bg-held/10 px-3 py-1 text-xs font-medium tracking-wider text-held uppercase">
+              <p className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">
                 <SparkIcon className="size-3.5" /> Jeje Prestige
               </p>
               <h2 id="prestige-title" className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -161,7 +161,7 @@ export default function AboutPage() {
               <ul className="grid gap-2.5 sm:grid-cols-2">
                 {PRESTIGE_INCLUDED.map((item) => (
                   <li key={item} className="flex gap-2.5 text-sm text-mist-200">
-                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-held" />
+                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-accent" />
                     {item}
                   </li>
                 ))}

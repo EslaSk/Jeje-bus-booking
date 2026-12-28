@@ -46,7 +46,7 @@ export function RatingForm({
                 />
                 <span
                   aria-hidden="true"
-                  className={`block rounded-md px-0.5 text-3xl leading-none transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-accent ${lit ? "text-held" : "text-mist-500/50"}`}
+                  className={`block rounded-md px-0.5 text-3xl leading-none transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-accent ${lit ? "text-accent" : "text-mist-500/50"}`}
                 >
                   ★
                 </span>

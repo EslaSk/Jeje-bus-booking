@@ -131,7 +131,7 @@ export function IntroOverlay() {
       <div className="absolute inset-0 bg-[#1b2c5e]/25 mix-blend-multiply" />
 
       <div className="absolute inset-x-0 top-[14%] flex animate-fade-in flex-col items-center gap-3 px-4 text-center">
-        <span className="font-display text-5xl font-semibold tracking-[0.12em] text-accent drop-shadow-[0_0_18px_rgb(46_242_176/0.55)] sm:text-6xl">
+        <span className="font-display text-5xl font-semibold tracking-[0.12em] text-accent drop-shadow-[0_0_18px_rgb(214_178_94/0.55)] sm:text-6xl">
           Jeje
         </span>
         <span className="text-sm tracking-[0.2em] text-mist-300 uppercase">Intercity travel across Nigeria</span>

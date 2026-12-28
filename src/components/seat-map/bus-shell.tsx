@@ -39,8 +39,8 @@ export function BusShell({
           <stop offset="1" stopColor="#0b111f" />
         </linearGradient>
         <linearGradient id="shell-glass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2ef2b0" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#2ef2b0" stopOpacity="0.05" />
+          <stop offset="0" stopColor="#d6b25e" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#d6b25e" stopOpacity="0.05" />
         </linearGradient>
         <pattern id="shell-floor" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V10" stroke="#ffffff" strokeOpacity="0.025" strokeWidth="4" />
@@ -99,7 +99,7 @@ export function BusShell({
           rx="3"
           fill="var(--color-accent)"
           fillOpacity="0.55"
-          style={{ filter: "drop-shadow(0 0 4px rgb(46 242 176 / 0.8))" }}
+          style={{ filter: "drop-shadow(0 0 4px rgb(214 178 94 / 0.8))" }}
         />
         <path
           d={`M${doorOnRight ? doorX - 34 : doorX + 12} ${dashY + 26} h22 M${doorOnRight ? doorX - 34 : doorX + 12} ${dashY + 49} h22 M${

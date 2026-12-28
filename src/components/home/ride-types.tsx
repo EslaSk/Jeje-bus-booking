@@ -41,7 +41,7 @@ export async function RideTypes() {
             )}
             <div className="relative px-6 pt-4 pb-5">
               <div className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-accent/10 blur-3xl" />
-              <VehicleGlyph slug={t.slug} className="h-10 w-20 text-accent drop-shadow-[0_0_8px_rgb(46_242_176/0.5)]" />
+              <VehicleGlyph slug={t.slug} className="h-10 w-20 text-accent drop-shadow-[0_0_8px_rgb(214_178_94/0.5)]" />
               <h3 className="mt-3 font-display text-xl font-semibold">{t.name}</h3>
               <p className="mt-1 text-sm font-medium text-accent">{t.seatCount} passenger seats</p>
               <p className="mt-3 text-sm leading-relaxed text-mist-300">{t.description}</p>

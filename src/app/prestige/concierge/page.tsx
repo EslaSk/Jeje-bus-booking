@@ -24,7 +24,7 @@ export default function ConciergePage(props: PageProps<"/prestige/concierge">) {
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
       <header className="space-y-3">
-        <p className="text-xs font-medium tracking-[0.2em] text-held uppercase">Jeje Prestige</p>
+        <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">Jeje Prestige</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Jeje Concierge</h1>
         <p className="text-mist-300">For people who travel often and want it handled. One yearly fee, no forms.</p>
       </header>
@@ -62,7 +62,7 @@ async function Status({ searchParams }: { searchParams: Promise<Record<string, s
   return (
     <div className="space-y-3 border-t border-white/10 pt-4">
       {typeof notice === "string" && NOTICES[notice] && (
-        <p role="status" className="rounded-2xl border border-held/40 bg-held/10 px-4 py-3 text-sm">
+        <p role="status" className="rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
           {NOTICES[notice]}
         </p>
       )}

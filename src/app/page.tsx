@@ -42,7 +42,7 @@ export default function HomePage() {
             className="mt-5 max-w-3xl font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl"
           >
             <T k="home.titleA" />{" "}
-            <span className="bg-[linear-gradient(90deg,var(--color-accent-bright),var(--color-accent)_45%,#6be3ff)] bg-clip-text text-transparent">
+            <span className="bg-[linear-gradient(90deg,var(--color-accent-bright),var(--color-accent)_55%,var(--color-accent-deep))] bg-clip-text text-transparent">
               <T k="home.titleB" />
             </span>
           </h1>

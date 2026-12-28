@@ -39,7 +39,7 @@ export function OperatorNavLinks({ pathname, owner = false }: { pathname: string
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={`shrink-0 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-              active ? "bg-accent/12 text-accent shadow-[inset_0_0_0_1px_rgb(46_242_176/0.35)]" : "text-mist-300 hover:bg-white/5 hover:text-mist-100"
+              active ? "bg-accent/12 text-accent shadow-[inset_0_0_0_1px_rgb(214_178_94/0.35)]" : "text-mist-300 hover:bg-white/5 hover:text-mist-100"
             }`}
           >
             {link.label}

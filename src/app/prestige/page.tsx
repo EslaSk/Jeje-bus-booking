@@ -18,7 +18,7 @@ export default function PrestigePage() {
     <main id="main" className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-14">
       <section className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center" aria-labelledby="prestige-title">
         <div className="space-y-4">
-          <p className="inline-flex items-center gap-2 rounded-full border border-held/40 bg-held/10 px-3 py-1 text-xs font-medium tracking-wider text-held uppercase">Jeje Prestige</p>
+          <p className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">Jeje Prestige</p>
           <h1 id="prestige-title" className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             The whole Sprinter. Just your people.
           </h1>
