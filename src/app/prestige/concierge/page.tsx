@@ -46,7 +46,7 @@ export default function ConciergePage(props: PageProps<"/prestige/concierge">) {
       </section>
       <p className="text-sm">
         <Link href="/prestige" className="text-accent underline-offset-4 hover:underline">
-          ← About the Prestige Sprinter
+          ← About the Prestige V-Class
         </Link>
       </p>
     </main>

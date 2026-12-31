@@ -2,8 +2,8 @@ import { createPublicClient } from "@/lib/supabase/public";
 
 type Layout = { columns: number; rows: { row: number; cells: (string | null)[] }[] };
 
-/** The Sprinter's seats, drawn from its layout data (never hard-coded). */
-export async function SprinterLayout() {
+/** The Prestige V-Class seats, drawn from its layout data (never hard-coded). */
+export async function PrestigeLayout() {
   const { data } = await createPublicClient().from("vehicle_types").select("layout, seat_count").eq("slug", "prestige").maybeSingle<{ layout: Layout; seat_count: number }>();
   if (!data) return null;
   const { layout } = data;
@@ -30,7 +30,7 @@ export async function SprinterLayout() {
           </li>
         ))}
       </ul>
-      <figcaption className="mt-4 text-center text-xs text-mist-400">Three rows of 1+1 with an aisle, and a back row of 3. {data.seat_count} leather recliners.</figcaption>
+      <figcaption className="mt-4 text-center text-xs text-mist-400">{data.seat_count} leather captain&apos;s chairs, two in each row with a walkway between.</figcaption>
     </figure>
   );
 }

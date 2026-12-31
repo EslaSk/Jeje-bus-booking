@@ -171,7 +171,7 @@ export const CHARTER_RATES: Record<string, { baseNgn: number; perKmNgn: number; 
   comfort: { baseNgn: 0, perKmNgn: 650, minimumNgn: 80_000, perNightNgn: 35_000 },
   minibus: { baseNgn: 0, perKmNgn: 900, minimumNgn: 120_000, perNightNgn: 45_000 },
   coach: { baseNgn: 0, perKmNgn: 2_200, minimumNgn: 350_000, perNightNgn: 90_000 },
-  // Prestige Sprinter: about ₦350k Abuja to Lagos and ₦150k Lagos to Ibadan. Drinks, snacks, welcome pack and meet & greet included.
+  // Prestige V-Class: about ₦350k Abuja to Lagos and ₦150k Lagos to Ibadan. Drinks, snacks, welcome pack and meet & greet included.
   prestige: { baseNgn: 105_000, perKmNgn: 320, minimumNgn: 150_000, perNightNgn: 60_000 },
 };
 /** Prestige only: pickup at the customer's address and drop-off at another, per leg. */

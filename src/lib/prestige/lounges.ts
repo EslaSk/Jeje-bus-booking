@@ -16,7 +16,7 @@ export const PRESTIGE_LOUNGES: Lounge[] = [
 export const LOUNGES_ARE_PLACEHOLDERS = true;
 
 export const PRESTIGE_INCLUDED = [
-  "Leather recliners with legroom, three rows of 1+1 and a back row of 3",
+  "Six leather captain's chairs with legroom, three rows of two",
   "Chilled drinks and Nigerian snacks on board, only on Prestige",
   "A welcome pack: water, hand towel, charger cable and a small chop box",
   "Meet & greet: a host meets you at the lounge or your door and loads your bags",

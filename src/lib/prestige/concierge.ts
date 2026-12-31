@@ -51,8 +51,8 @@ export async function getConciergeByCode(code: string): Promise<ConciergeMembers
 }
 
 export const CONCIERGE_BENEFITS = [
-  "10% off every Prestige Sprinter hire",
+  "10% off every Prestige V-Class hire",
   "A named concierge on WhatsApp who books, changes and tracks your trips",
-  "First pick of Sprinters at busy times (Christmas, Easter, Sallah)",
+  "First pick of the V-Class fleet at busy times (Christmas, Easter, Sallah)",
   "Prestige lounge access in every city, with a guest",
 ];

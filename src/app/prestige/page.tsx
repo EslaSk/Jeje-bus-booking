@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SprinterLayout } from "@/components/prestige/sprinter-layout";
+import { PrestigeLayout } from "@/components/prestige/prestige-layout";
 import { CheckIcon } from "@/components/icons";
 import { formatNaira } from "@/lib/money";
 import { LOUNGES_ARE_PLACEHOLDERS, PRESTIGE_INCLUDED, PRESTIGE_LOUNGES } from "@/lib/prestige/lounges";
@@ -10,8 +10,8 @@ import { calculateCharterPrice, CONCIERGE_PRESTIGE_PERCENT, PRESTIGE_DOOR_TO_DOO
 import { getRoutes } from "@/lib/trips";
 
 export const metadata: Metadata = {
-  title: "Jeje Prestige: the VIP Sprinter",
-  description: "Hire a 9-seat Mercedes-Benz Sprinter with leather recliners, drinks, snacks, a welcome pack, meet & greet and door-to-door service.",
+  title: "Jeje Prestige: the VIP Mercedes V-Class",
+  description: "Hire a 6-seat Mercedes-Benz V-Class with leather captain's chairs, drinks, snacks, a welcome pack, meet & greet and door-to-door service.",
 };
 
 export default function PrestigePage() {
@@ -36,10 +36,10 @@ export default function PrestigePage() {
         <div className="space-y-4">
           <p className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">Jeje Prestige</p>
           <h1 id="prestige-title" className="font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            The whole Sprinter. Just your people.
+            The whole V-Class. Just your people.
           </h1>
           <p className="max-w-xl text-mist-200">
-            A Mercedes-Benz Sprinter with nine leather recliners, hired as a whole bus with a senior Jeje driver and a host. For executives, families,
+            A Mercedes-Benz V-Class with six leather captain&apos;s chairs, hired as a whole vehicle with a senior Jeje driver and a host. For executives, families,
             weddings and visitors who should arrive rested.
           </p>
           <div className="flex flex-wrap gap-3">
@@ -50,9 +50,15 @@ export default function PrestigePage() {
               Jeje Concierge
             </Link>
           </div>
+          <Link href="/prestige/360" className="group inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent-bright">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-full border border-accent/50 bg-accent/10 text-[0.65rem] font-semibold group-hover:bg-accent/20">
+              360°
+            </span>
+            See the V-Class in 360°, inside and out →
+          </Link>
         </div>
         <Suspense fallback={<div className="skeleton mx-auto h-80 w-full max-w-xs" />}>
-          <SprinterLayout />
+          <PrestigeLayout />
         </Suspense>
       </section>
 
@@ -83,7 +89,7 @@ export default function PrestigePage() {
           <h2 id="lounges-title" className="font-display text-2xl font-semibold">
             Prestige lounges
           </h2>
-          <p className="text-sm text-mist-400">Wait in comfort before you leave: Wi-Fi, drinks, and a host who calls you when the Sprinter is at the door.</p>
+          <p className="text-sm text-mist-400">Wait in comfort before you leave: Wi-Fi, drinks, and a host who calls you when the V-Class is at the door.</p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="lounges">
           {PRESTIGE_LOUNGES.map((l) => (
@@ -126,9 +132,9 @@ async function SamplePrices() {
   });
   return (
     <div className="card space-y-3 p-5">
-      <h2 className="font-display text-lg font-semibold">Sample prices, whole Sprinter one way</h2>
+      <h2 className="font-display text-lg font-semibold">Sample prices, whole V-Class one way</h2>
       <table className="w-full text-sm" data-testid="prestige-prices">
-        <caption className="sr-only">Prestige Sprinter prices for the whole vehicle, one way</caption>
+        <caption className="sr-only">Prestige V-Class prices for the whole vehicle, one way</caption>
         <thead>
           <tr className="text-left text-xs text-mist-400">
             <th scope="col" className="pb-2 font-medium">
@@ -150,7 +156,7 @@ async function SamplePrices() {
           ))}
         </tbody>
       </table>
-      <p className="text-xs text-mist-500">Up to 9 people. Return trips are 10% off the way back. Prices include fuel, tolls, driver and host.</p>
+      <p className="text-xs text-mist-500">Up to 6 people. Return trips are 10% off the way back. Prices include fuel, tolls, driver and host.</p>
     </div>
   );
 }

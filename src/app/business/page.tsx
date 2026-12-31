@@ -24,7 +24,7 @@ const BENEFITS = [
   "One monthly report of every work trip: who travelled, where, and what it cost after refunds.",
   "Download the report as CSV for your accounts team.",
   "Invite staff with a link. Remove them when they leave, and their past work trips stay on your report.",
-  "Hire whole vehicles, including the Prestige Sprinter, for team trips and events.",
+  "Hire whole vehicles, including the Prestige V-Class, for team trips and events.",
 ];
 
 const NOTICES: Record<string, string> = {

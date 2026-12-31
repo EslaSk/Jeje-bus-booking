@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BagIcon, CheckIcon, ChatIcon, ClockIcon, PinIcon, RouteIcon, SeatIcon, ShieldIcon, SparkIcon, TicketIcon, UserIcon } from "@/components/icons";
-import { SprinterLayout } from "@/components/prestige/sprinter-layout";
+import { PrestigeLayout } from "@/components/prestige/prestige-layout";
 import { Stars } from "@/components/reviews/review-parts";
 import { PRESTIGE_INCLUDED } from "@/lib/prestige/lounges";
 import { getReviewSummary } from "@/lib/reviews/data";
@@ -13,7 +13,7 @@ import { vehiclePhoto } from "@/lib/vehicle-photos";
 export const metadata: Metadata = {
   title: "About Jeje",
   description:
-    "Jeje is calm, comfortable intercity travel in Nigeria: bus seats, Comfort rides, coaches, the Prestige Sprinter, whole-vehicle charter, parcels and company travel.",
+    "Jeje is calm, comfortable intercity travel in Nigeria: bus seats, Comfort rides, coaches, the Prestige V-Class, whole-vehicle charter, parcels and company travel.",
 };
 
 const SERVICES: { title: string; text: string; href: string; cta: string; photo?: string; icon?: React.ReactNode }[] = [
@@ -152,10 +152,10 @@ export default function AboutPage() {
                 <SparkIcon className="size-3.5" /> Jeje Prestige
               </p>
               <h2 id="prestige-title" className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                Our VIP Sprinter. The whole cabin is yours.
+                Our VIP V-Class. The whole cabin is yours.
               </h2>
               <p className="text-mist-300">
-                A Mercedes-Benz Sprinter with nine leather recliners, a senior driver and a host. For executives, families, weddings and visitors who
+                A Mercedes-Benz V-Class with six leather captain&apos;s chairs, a senior driver and a host. For executives, families, weddings and visitors who
                 should arrive rested. Wait in a Prestige lounge, or let us collect you from your door.
               </p>
               <ul className="grid gap-2.5 sm:grid-cols-2">
@@ -176,7 +176,7 @@ export default function AboutPage() {
               </div>
             </div>
             <Suspense fallback={<div className="skeleton mx-auto h-80 w-full max-w-xs" />}>
-              <SprinterLayout />
+              <PrestigeLayout />
             </Suspense>
           </div>
         </section>
@@ -235,7 +235,7 @@ async function Numbers() {
   const figures: { value: React.ReactNode; label: string }[] = [
     { value: cities, label: "cities connected" },
     { value: routes.length, label: "routes" },
-    { value: 4, label: "kinds of vehicle, from Hiace to Sprinter" },
+    { value: 4, label: "kinds of vehicle, from Hiace to V-Class" },
     {
       value:
         summary.average !== null ? (

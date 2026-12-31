@@ -89,7 +89,8 @@ Next.js image optimisation:
 - Standard minibus: [Toyota HiAce](https://www.pexels.com/photo/custom-toyota-hiace-minivan-on-the-street-19548262/)
 - Comfort ride: [Toyota Sienna](https://www.pexels.com/photo/car-near-wooden-house-at-night-12689694/)
 - Long-distance coach: [White coach on a highway](https://www.pexels.com/photo/busy-highway-with-white-passenger-bus-in-eswatini-36972862/)
-- Prestige hero background: [Mercedes-Benz van](https://www.pexels.com/photo/33602221/) (`public/images/prestige-van.jpg`)
+- Prestige hero background: [Mercedes-Benz V-Class/Vito](https://www.pexels.com/photo/33602221/) (`public/images/prestige-van.jpg`)
+- Prestige 360° view: ["Prime Limousine (Mercedes-Benz V-class)"](https://sketchfab.com/3d-models/prime-limousine-mercedes-benz-v-class-034cce30564d4f6fb5569bb4faa91832) by monostudio, embedded with the Sketchfab viewer (`/prestige/360`)
 - Loading intro video: [White van passing colonial buildings](https://www.pexels.com/video/white-van-passing-colonial-buildings-in-street-scene-28835675/)
   (a Toyota HiAce, trimmed to 3.6 seconds, played slightly slowed, and re-encoded for fast start; `public/intro/`,
   540p for phones and 720p for larger screens, about 250 KB and 170 KB).

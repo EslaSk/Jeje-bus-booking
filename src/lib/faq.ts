@@ -174,19 +174,19 @@ export const FAQ_SECTIONS: FaqSection[] = [
       {
         id: "charter-how",
         q: "Can I hire a whole bus?",
-        a: `Yes. Choose a minibus, Comfort, coach or the Prestige Sprinter with a driver, one way or return, with up to ${CHARTER_MAX_NIGHTS} nights away. Book at least ${CHARTER_NOTICE_HOURS} hours and at most ${CHARTER_MAX_DAYS_AHEAD} days ahead. The price covers fuel, tolls and the driver, and the way back on a return trip is 10% off.`,
+        a: `Yes. Choose a minibus, Comfort, coach or the Prestige V-Class with a driver, one way or return, with up to ${CHARTER_MAX_NIGHTS} nights away. Book at least ${CHARTER_NOTICE_HOURS} hours and at most ${CHARTER_MAX_DAYS_AHEAD} days ahead. The price covers fuel, tolls and the driver, and the way back on a return trip is 10% off.`,
         link: { href: "/charter", label: "Hire a bus" },
       },
       {
         id: "prestige",
         q: "What is Jeje Prestige?",
-        a: `A Mercedes-Benz Sprinter with 9 leather recliners, hired as a whole bus. It comes with drinks, snacks, a welcome pack and meet & greet. Add door-to-door pickup and drop-off for ${formatNaira(PRESTIGE_DOOR_TO_DOOR_NGN)} a leg.`,
+        a: `A Mercedes-Benz V-Class with 6 leather captain's chairs, hired as a whole vehicle. It comes with drinks, snacks, a welcome pack and meet & greet. Add door-to-door pickup and drop-off for ${formatNaira(PRESTIGE_DOOR_TO_DOOR_NGN)} a leg.`,
         link: { href: "/prestige", label: "About Prestige" },
       },
       {
         id: "concierge",
         q: "What is Jeje Concierge?",
-        a: `A yearly membership for ${formatNaira(CONCIERGE_PRICE_NGN)}: ${CONCIERGE_PRESTIGE_PERCENT}% off every Prestige hire, a named concierge on WhatsApp, first pick of Sprinters at busy times, and lounge access with a guest.`,
+        a: `A yearly membership for ${formatNaira(CONCIERGE_PRICE_NGN)}: ${CONCIERGE_PRESTIGE_PERCENT}% off every Prestige hire, a named concierge on WhatsApp, first pick of the V-Class fleet at busy times, and lounge access with a guest.`,
         link: { href: "/prestige/concierge", label: "Jeje Concierge" },
       },
     ],
