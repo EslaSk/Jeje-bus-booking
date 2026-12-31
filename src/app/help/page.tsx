@@ -49,7 +49,7 @@ export default function HelpPage() {
         </Link>
       </section>
 
-      <section aria-labelledby="faq-title" className="space-y-3">
+      <section aria-labelledby="faq-title" className="band-light space-y-3 py-10">
         <h2 id="faq-title" className="font-display text-xl font-semibold">
           Common questions
         </h2>

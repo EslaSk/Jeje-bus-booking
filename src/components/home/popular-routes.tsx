@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { io } from "next/cache";
 import { ArrowRightIcon, RouteIcon } from "@/components/icons";
@@ -7,6 +8,9 @@ import { lagosDateString } from "@/lib/time";
 import { getRoutes } from "@/lib/trips";
 
 /** Routes out of the Abuja hub as cards, then every other route as a quick link. */
+/** Route cards cycle through the colour mix. */
+const TONES = ["var(--color-accent)", "var(--color-coral)", "var(--color-emerald)", "var(--color-sky)", "var(--color-violet)"];
+
 export async function PopularRoutes() {
   await io();
   const routes = await getRoutes();
@@ -25,7 +29,8 @@ export async function PopularRoutes() {
           <li key={r.id} style={{ animationDelay: `${i * 60}ms` }} className="motion-safe:animate-fade-up">
             <Link
               href={searchHref({ from: r.origin, to: r.destination, date: today })}
-              className="card group flex h-full flex-col gap-4 p-5 transition duration-300 hover:border-accent/40 motion-safe:hover:-translate-y-0.5"
+              style={{ "--tone": TONES[i % TONES.length] } as CSSProperties}
+              className="card group flex h-full flex-col gap-4 border-t-4 border-t-(--tone)! p-5 transition duration-300 hover:border-accent/40 motion-safe:hover:-translate-y-0.5"
             >
               <span className="grid size-10 place-items-center rounded-xl bg-accent/10 text-accent">
                 <RouteIcon className="size-5" />

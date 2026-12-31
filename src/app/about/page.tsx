@@ -75,7 +75,7 @@ export default function AboutPage() {
     <main id="main">
       <section className="relative isolate overflow-hidden" aria-labelledby="about-title">
         <Image src="/images/hero-night-road.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-center" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(4_6_12/0.55)_0%,rgb(4_6_12/0.85)_70%,rgb(4_6_12/1)_100%)]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(10_22_51/0.55)_0%,rgb(10_22_51/0.85)_70%,rgb(10_22_51/1)_100%)]" />
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <p className="text-xs font-medium tracking-[0.25em] text-accent uppercase">About Jeje</p>
           <h1 id="about-title" className="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
@@ -181,7 +181,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section aria-labelledby="promise-title" className="space-y-6">
+        <section aria-labelledby="promise-title" className="band-light space-y-6 py-14">
           <div>
             <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">The Jeje promise</p>
             <h2 id="promise-title" className="mt-1 font-display text-3xl font-semibold tracking-tight">

@@ -12,7 +12,7 @@ export default function FaqPage() {
   // JSON.stringify output with "<" escaped, so the answers can never close the script tag.
   const ld = JSON.stringify(faqJsonLd()).replace(/</g, "\\u003c");
   return (
-    <main id="main" className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
+    <main id="main" className="band-light mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
       <header className="space-y-2">
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Frequently asked questions</h1>

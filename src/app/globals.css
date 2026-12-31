@@ -8,15 +8,16 @@
    blue marks seats held by someone else, so it never looks like "yours".
    -------------------------------------------------------------------------- */
 @theme {
-  --color-ink-950: #060b17;
-  --color-ink-900: #0a1222;
-  --color-ink-850: #0e1729;
-  --color-ink-800: #131f36;
-  --color-ink-700: #1b2a48;
-  --color-ink-600: #27385c;
-  --color-ink-500: #394d75;
+  /* navy, from the deepest page background up to borders */
+  --color-ink-950: #0a1633;
+  --color-ink-900: #0d1b3e;
+  --color-ink-850: #112247;
+  --color-ink-800: #162a55;
+  --color-ink-700: #1f3566;
+  --color-ink-600: #2b4479;
+  --color-ink-500: #3e5890;
 
-  --color-mist-500: #6f7a96;
+  --color-mist-500: #8290ad;
   --color-mist-400: #8d97b0;
   --color-mist-300: #b0b8cc;
   --color-mist-100: #f4efe4;
@@ -25,6 +26,16 @@
   --color-accent-bright: #f0d48a;
   --color-accent-deep: #a9873a;
   --color-on-accent: #1a1408;
+
+  /* the colour mix: each service and section can carry its own colour */
+  --color-coral: #ff7a59;
+  --color-emerald: #2fbf8f;
+  --color-sky: #4aa8ff;
+  --color-violet: #a78bfa;
+  /* light bands (soft ivory) and the two extra navies */
+  --color-paper: #eeece4;
+  --color-navy-band: #0d1f47;
+  --color-navy-footer: #16306a;
 
   /* warnings and running-out timers */
   --color-held: #ff9a4d;
@@ -92,8 +103,10 @@
     color: var(--color-mist-100);
     font-family: var(--font-sans);
     background:
-      radial-gradient(60rem 36rem at 12% -10%, rgb(214 178 94 / 0.1), transparent 60%),
-      radial-gradient(50rem 30rem at 100% 0%, rgb(60 90 170 / 0.16), transparent 60%),
+      radial-gradient(60rem 40rem at 95% 0%, rgb(255 122 89 / 0.13), transparent 60%),
+      radial-gradient(50rem 40rem at 0% 45%, rgb(47 191 143 / 0.1), transparent 60%),
+      radial-gradient(55rem 40rem at 100% 80%, rgb(167 139 250 / 0.12), transparent 60%),
+      radial-gradient(45rem 35rem at 20% 100%, rgb(74 168 255 / 0.1), transparent 60%),
       var(--color-ink-950);
     background-attachment: fixed;
   }
@@ -136,9 +149,69 @@
 @utility card {
   border-radius: var(--radius-card);
   border: 1px solid rgb(255 255 255 / 0.07);
-  background: linear-gradient(180deg, rgb(25 33 54 / 0.72), rgb(12 17 29 / 0.82));
+  background: linear-gradient(180deg, rgb(26 44 88 / 0.72), rgb(10 21 48 / 0.85));
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(14px);
+}
+
+/* Full-width ivory band. Inside it the navy palette flips to light, so cards,
+   text and borders read correctly without per-component changes. */
+@utility band-light {
+  position: relative;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 100vmax var(--color-paper);
+  clip-path: inset(0 -100vmax);
+  color-scheme: light;
+  --color-mist-100: #0b1a3a;
+  --color-mist-300: #3b4762;
+  --color-mist-400: #4d5873;
+  --color-mist-500: #5b6680;
+  --color-accent: #a9802c;
+  --color-accent-bright: #d6b25e;
+  --color-coral: #d9532f;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #ffffff;
+  color: var(--color-mist-100);
+  & .card {
+    background: #ffffff;
+    border-color: #e2e4ec;
+    box-shadow: 0 12px 32px -20px rgb(11 26 58 / 0.35);
+    backdrop-filter: none;
+  }
+  & .btn-ghost {
+    color: #0b1a3a;
+    border-color: #d5d9e4;
+    background: #ffffff;
+  }
+  & .btn-primary {
+    --color-accent: #d6b25e;
+    --color-accent-bright: #f0d48a;
+    --color-coral: #ff7a59;
+  }
+  & .field {
+    background: #ffffff;
+    border-color: #d5d9e4;
+  }
+  & [class*="border-white/"] {
+    border-color: #d5d9e4;
+  }
+  & [class*="bg-white/"] {
+    background-color: rgb(11 26 58 / 0.05);
+  }
+}
+
+/* Full-width deeper navy band, to set a section apart. */
+@utility band-navy {
+  position: relative;
+  background: var(--color-navy-band);
+  box-shadow: 0 0 0 100vmax var(--color-navy-band);
+  clip-path: inset(0 -100vmax);
+}
+
+/* A coloured line in the colour-mix order, used on top of the footer. */
+@utility rainbow-rule {
+  border-top: 3px solid;
+  border-image: linear-gradient(90deg, var(--color-accent), var(--color-coral), var(--color-violet), var(--color-sky), var(--color-emerald)) 1;
 }
 
 @utility btn-primary {
@@ -150,7 +223,7 @@
   padding: 0.75rem 1.25rem;
   font-weight: 600;
   color: var(--color-on-accent);
-  background: linear-gradient(180deg, var(--color-accent-bright), var(--color-accent));
+  background: linear-gradient(100deg, var(--color-accent-bright), var(--color-accent) 45%, var(--color-coral));
   box-shadow: var(--shadow-glow-sm);
   transition:
     transform 0.2s var(--ease-out-soft),
@@ -196,7 +269,7 @@
   width: 100%;
   border-radius: 0.875rem;
   border: 1px solid rgb(255 255 255 / 0.09);
-  background: rgb(8 11 20 / 0.7);
+  background: rgb(6 14 34 / 0.7);
   padding: 1.5rem 0.875rem 0.5rem;
   font-size: 1rem;
   color: var(--color-mist-100);

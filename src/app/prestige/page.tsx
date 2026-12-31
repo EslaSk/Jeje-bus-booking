@@ -31,7 +31,7 @@ export default function PrestigePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(6_11_23/0.92)_0%,rgb(6_11_23/0.78)_45%,rgb(6_11_23/0.55)_100%)] max-lg:bg-[linear-gradient(180deg,rgb(6_11_23/0.7)_0%,rgb(6_11_23/0.9)_60%,rgb(6_11_23/0.96)_100%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(10_22_51/0.92)_0%,rgb(10_22_51/0.78)_45%,rgb(10_22_51/0.55)_100%)] max-lg:bg-[linear-gradient(180deg,rgb(10_22_51/0.7)_0%,rgb(10_22_51/0.9)_60%,rgb(10_22_51/0.96)_100%)]"
         />
         <div className="space-y-4">
           <p className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-medium tracking-wider text-accent uppercase">Jeje Prestige</p>
@@ -62,7 +62,7 @@ export default function PrestigePage() {
         </Suspense>
       </section>
 
-      <section className="grid gap-6 md:grid-cols-2" aria-labelledby="included-title">
+      <section className="band-light grid gap-6 py-12 md:grid-cols-2" aria-labelledby="included-title">
         <div className="space-y-3">
           <h2 id="included-title" className="font-display text-2xl font-semibold">
             Included on every Prestige trip

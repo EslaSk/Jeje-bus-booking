@@ -26,7 +26,7 @@ export default function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(90deg,rgb(4_6_12/0.92)_0%,rgb(4_6_12/0.7)_45%,rgb(4_6_12/0.25)_100%)]"
+          className="absolute inset-0 -z-10 max-sm:hidden bg-[linear-gradient(90deg,rgb(10_22_51/0.92)_0%,rgb(10_22_51/0.7)_45%,rgb(10_22_51/0.25)_100%)]"
         />
         <div
           aria-hidden="true"
@@ -42,7 +42,7 @@ export default function HomePage() {
             className="mt-5 max-w-3xl font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl"
           >
             <T k="home.titleA" />{" "}
-            <span className="bg-[linear-gradient(90deg,var(--color-accent-bright),var(--color-accent)_55%,var(--color-accent-deep))] bg-clip-text text-transparent">
+            <span className="bg-[linear-gradient(90deg,var(--color-accent-bright),var(--color-coral)_55%,#ff5fa2)] bg-clip-text text-transparent">
               <T k="home.titleB" />
             </span>
           </h1>
@@ -59,14 +59,14 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <section className="py-8" aria-labelledby="routes-title">
+        <section className="band-light py-14" aria-labelledby="routes-title">
           <SectionHeading id="routes-title" eyebrow={<T k="home.routesEyebrow" />} title={<T k="home.routesTitle" />} />
           <Suspense fallback={<PopularRoutesSkeleton />}>
             <PopularRoutes />
           </Suspense>
         </section>
   
-        <section className="py-8" aria-labelledby="rides-title">
+        <section className="band-navy py-14" aria-labelledby="rides-title">
           <SectionHeading id="rides-title" eyebrow={<T k="home.ridesEyebrow" />} title={<T k="home.ridesTitle" />} />
           <Suspense fallback={<RideTypesSkeleton />}>
             <RideTypes />
@@ -84,7 +84,7 @@ export default function HomePage() {
 function SectionHeading({ id, eyebrow, title }: { id: string; eyebrow: React.ReactNode; title: React.ReactNode }) {
   return (
     <div className="mb-5">
-      <p className="text-xs font-medium tracking-[0.2em] text-accent uppercase">{eyebrow}</p>
+      <p className="text-xs font-medium tracking-[0.2em] text-coral uppercase">{eyebrow}</p>
       <h2 id={id} className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
         {title}
       </h2>

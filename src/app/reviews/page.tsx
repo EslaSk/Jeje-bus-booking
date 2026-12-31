@@ -86,7 +86,7 @@ async function ReviewsView({ searchParams }: { searchParams: Promise<Record<stri
         <SummaryCard summary={summary} title={routeValue ? `${filters.origin} → ${filters.destination}` : "All Jeje trips"} />
       </div>
 
-      <section aria-label="Reviews" className="space-y-3">
+      <section aria-label="Reviews" className="band-light space-y-3 py-10">
         {reviews.length === 0 ? (
           <p className="card p-6 text-sm text-mist-400">
             {page > 1 ? "No more reviews." : "No written reviews here yet. Travelled with us? Rate your trip from your booking page."}

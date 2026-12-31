@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import { LanguageSwitcher } from "./i18n/language-switcher";
 import { T } from "./i18n/t";
 
-const LINK = "text-mist-400 underline-offset-4 hover:text-accent hover:underline";
+const LINK = "text-mist-100/85 underline-offset-4 hover:text-accent-bright hover:underline";
 
 export function SiteFooter() {
   return (
-    <footer className="no-print mt-16 border-t border-white/5">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-mist-500 sm:px-6">
+    <footer className="no-print rainbow-rule mt-16 bg-navy-footer">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-mist-300 sm:px-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p>
             <T k="footer.tagline" />{" "}

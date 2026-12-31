@@ -127,7 +127,7 @@ export function IntroOverlay() {
       <script dangerouslySetInnerHTML={{ __html: VIDEO_START_SCRIPT }} />
 
       {/* Darken the daytime street so it sits with the night theme and the name stays readable. */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_6_12/0.88)_0%,rgb(4_6_12/0.45)_38%,rgb(4_6_12/0.3)_62%,rgb(4_6_12/0.85)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_22_51/0.88)_0%,rgb(10_22_51/0.45)_38%,rgb(10_22_51/0.3)_62%,rgb(10_22_51/0.85)_100%)]" />
       <div className="absolute inset-0 bg-[#1b2c5e]/25 mix-blend-multiply" />
 
       <div className="absolute inset-x-0 top-[14%] flex animate-fade-in flex-col items-center gap-3 px-4 text-center">
